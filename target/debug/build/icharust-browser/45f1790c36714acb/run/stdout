@@ -1,0 +1,4 @@
+cargo:rustc-link-search=native=/home/chasouluix/MyProject/ChasoulUIX/ICharust-Browser/vendor/lib
+cargo:rerun-if-changed=build.rs
+cargo:rerun-if-changed=ui
+cargo:rerun-if-changed=assets
