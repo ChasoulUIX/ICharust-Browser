@@ -3,6 +3,10 @@
 **Browser native Linux yang ~3–4× lebih hemat RAM dari Chrome & Brave.**
 Dibangun dengan **Rust + GTK3 + WebKitGTK 4.1**, antarmuka gelap modern, dan **ICharust Shield** (adblock & anti-tracker bawaan). Tanpa telemetry, tanpa sinkronisasi akun, tanpa proses background yang menyedot memori.
 
+<p align="center">
+  <img src="assets/poster-ram-landscape.png" alt="Poster perbandingan RAM browser: ICharust 187 MB vs Chrome 725 MB vs Brave 568 MB" width="100%">
+</p>
+
 ## Kenapa RAM-nya jauh lebih kecil?
 
 | Browser | RAM tipikal (1 jendela, 3 tab) | vs ICharust | Beban arsitektur |
