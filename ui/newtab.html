@@ -71,7 +71,7 @@ input { font: inherit; color: inherit; background: none; border: 0; outline: non
 html[data-theme="dark"] .private-banner { color: #ffc59a; }
 .private-banner svg { width: 14px; height: 14px; }
 
-.hero { text-align: center; margin-top: 4vh; }
+.hero { text-align: center; margin: auto 0; }
 .clock {
   font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
   font-size: clamp(74px, 11vw, 132px); line-height: .92; letter-spacing: -.02em;
@@ -118,54 +118,7 @@ html[data-theme="dark"] .private-banner { color: #ffc59a; }
 .engine-menu button.on { background: var(--accent-soft); color: var(--accent-2); }
 .engine-menu .dot { width: 20px; height: 20px; border-radius: 50%; background: var(--card-hover); font-size: 10px; font-weight: 750; display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .engine-menu button.on .dot { background: var(--accent); color: #fff; }
-.hint { margin-top: 14px; font-size: 12px; color: var(--faint); display: flex; align-items: center; justify-content: center; gap: 8px; }
-.hint kbd { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; padding: 2px 6px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
-
-.section { margin-top: 44px; }
-.section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 0 4px; }
-.section-title { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.section-title svg { width: 14px; height: 14px; color: var(--accent); }
-.section-sub { font-size: 12px; color: var(--faint); }
-
-.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.tile {
-  position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 14px; min-width: 0;
-  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
-}
-.tile:hover { background: var(--card-hover); border-color: var(--line-strong); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,0,0,.16); }
-.tile-fav {
-  width: 38px; height: 38px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center;
-  font-family: 'Instrument Serif', Georgia, serif; font-size: 21px; font-weight: 400; color: #fff; overflow: hidden;
-  background: linear-gradient(135deg, #ff9a5c, #e8461f);
-}
-.tile-fav.c2 { background: linear-gradient(135deg, #7c9bff, #4059d6); }
-.tile-fav.c3 { background: linear-gradient(135deg, #57d9a3, #128a63); }
-.tile-fav.c4 { background: linear-gradient(135deg, #c59bff, #7a45d6); }
-.tile-fav.c5 { background: linear-gradient(135deg, #ffd166, #d68910); }
-.tile-fav img { width: 20px; height: 20px; }
-.tile-text { min-width: 0; flex: 1; }
-.tile-title { font-size: 13px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile-host { margin-top: 2px; font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile-add { border-style: dashed; background: transparent; color: var(--muted); }
-.tile-add .tile-fav { background: var(--card); border: 1px dashed var(--line-strong); color: var(--muted); font-size: 20px; }
-.tile-add:hover { color: var(--text); }
-
-.frequent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.freq {
-  display: flex; align-items: center; gap: 11px; padding: 10px 12px; min-width: 0; border-radius: 14px;
-  background: var(--card); border: 1px solid var(--line); transition: background .16s ease, border-color .16s ease;
-}
-.freq:hover { background: var(--card-hover); border-color: var(--line-strong); }
-.freq-fav { width: 30px; height: 30px; border-radius: 9px; flex: none; display: flex; align-items: center; justify-content: center; font-family: 'Instrument Serif', Georgia, serif; font-size: 17px; color: var(--accent-2); background: var(--accent-soft); border: 1px solid var(--accent-line); }
-.freq-text { min-width: 0; flex: 1; }
-.freq-title { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.freq-host { margin-top: 1px; font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.freq-count { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; color: var(--faint); flex: none; }
-.empty { padding: 18px 16px; text-align: center; font-size: 12.5px; color: var(--faint); border: 1px dashed var(--line); border-radius: 16px; }
-
-.foot { margin-top: auto; padding-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.foot { padding-top: 24px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 12px; font-weight: 550; color: var(--muted); transition: border-color .15s ease, background .15s ease, color .15s ease; }
 .pill:hover { background: var(--card-hover); color: var(--text); border-color: var(--line-strong); }
 .pill svg { width: 15px; height: 15px; }
@@ -178,15 +131,10 @@ html[data-theme="dark"] .private-banner { color: #ffc59a; }
 .made b { color: var(--muted); font-weight: 650; }
 
 @media (max-width: 860px) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .frequent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page { padding: 36px 22px 30px; }
-  .hero { margin-top: 2vh; }
 }
 @media (max-width: 560px) {
-  .frequent { grid-template-columns: 1fr; }
   .engine-chip span.label { display: none; }
-  .hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -208,16 +156,6 @@ const ENGINES = [
   { id: 'startpage', name: 'Startpage', template: 'https://www.startpage.com/sp/search?query=', host: 'startpage.com' },
   { id: 'ecosia', name: 'Ecosia', template: 'https://www.ecosia.org/search?q=', host: 'ecosia.org' },
 ];
-const DEFAULTS = [
-  { title: 'GitHub', url: 'https://github.com' },
-  { title: 'Rust', url: 'https://www.rust-lang.org' },
-  { title: 'Wikipedia', url: 'https://www.wikipedia.org' },
-  { title: 'MDN Web Docs', url: 'https://developer.mozilla.org' },
-  { title: 'Hacker News', url: 'https://news.ycombinator.com' },
-  { title: 'YouTube', url: 'https://www.youtube.com' },
-  { title: 'Reddit', url: 'https://www.reddit.com' },
-  { title: 'DuckDuckGo', url: 'https://duckduckgo.com' },
-];
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
@@ -234,9 +172,6 @@ state.engine = state.engine || 'google';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtNum = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
-const colorClass = (url) => { let h = 0; const s = String(url || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return 'c' + ((h % 5) + 1); };
-const monogram = (title, url) => { const src = String(title || '').trim() || hostOf(url); const m = src.match(/[A-Za-z0-9]/); return m ? m[0].toUpperCase() : '•'; };
 const engineById = (id) => ENGINES.find((e) => e.id === id) || ENGINES[0];
 const engineLetter = (e) => (e.name || '?').slice(0, 1).toUpperCase();
 
@@ -247,9 +182,6 @@ const I = {
   chevron: svg('<path d="m6 9 6 6 6-6"/>', 2.2),
   shield: svg('<path d="M12 3.2 4.6 6v5.7c0 4.5 3.1 7.7 7.4 9.1 4.3-1.4 7.4-4.6 7.4-9.1V6L12 3.2Z"/><path d="m8.7 12.1 2.2 2.2 4.4-4.5"/>', 2),
   shieldOff: svg('<path d="M12 3.2 4.6 6v5.7c0 4.5 3.1 7.7 7.4 9.1 4.3-1.4 7.4-4.6 7.4-9.1V6L12 3.2Z"/><path d="m9 9 6 6M15 9l-6 6"/>', 2),
-  clock: svg('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.1 1.9"/>', 1.9),
-  bolt: svg('<path d="M12 4.5v9"/><circle cx="12" cy="18.2" r="1.3" fill="currentColor" stroke="none"/>', 2.3),
-  plus: svg('<path d="M12 5v14M5 12h14"/>', 2),
   lock: svg('<rect x="5" y="10.8" width="14" height="9.4" rx="2.2"/><path d="M8 10.8V7.8a4 4 0 0 1 8 0v3"/>', 2),
   spark: svg('<path d="M12 5v9"/><circle cx="12" cy="18" r="1.2" fill="currentColor" stroke="none"/>', 2.4),
 };
@@ -279,31 +211,11 @@ function go(input) {
   }
 }
 
-function tileHtml(item, idx) {
-  const title = item.title || hostOf(item.url) || item.url;
-  const host = hostOf(item.url) || item.url;
-  return `<a class="tile" href="${esc(item.url)}" title="${esc(title)}" data-idx="${idx}">
-    <span class="tile-fav ${colorClass(item.url)}">${esc(monogram(title, item.url))}</span>
-    <span class="tile-text"><span class="tile-title">${esc(title)}</span><span class="tile-host">${esc(host)}</span></span>
-  </a>`;
-}
-
 function render() {
   document.documentElement.dataset.theme = state.theme === 'light' ? 'light' : 'dark';
   document.title = state.private ? 'Tab privat' : 'Tab baru';
   const root = document.getElementById('root');
   const engine = engineById(state.engine);
-  const quick = (state.bookmarks && state.bookmarks.length ? state.bookmarks.slice(0, 8) : DEFAULTS);
-  const tiles = quick.map((b, i) => tileHtml({ title: b.title, url: b.url }, i)).join('');
-  const frequent = (state.historyTop || []).slice(0, 6);
-  const freqHtml = frequent.length
-    ? `<div class="frequent">${frequent.map((h) => `
-        <a class="freq" href="${esc(h.url)}" title="${esc(h.title || h.url)}">
-          <span class="freq-fav">${esc(monogram(h.title, h.url))}</span>
-          <span class="freq-text"><span class="freq-title">${esc(h.title || hostOf(h.url) || h.url)}</span><span class="freq-host">${esc(hostOf(h.url) || h.url)}</span></span>
-          <span class="freq-count">${fmtNum(h.visits || 0)}×</span>
-        </a>`).join('')}</div>`
-    : `<div class="empty">Belum ada riwayat kunjungan. Situs yang paling sering Anda buka akan muncul di sini.</div>`;
   const shield = state.shield || {};
   const shieldOn = !!shield.enabled;
   const shieldLabel = shieldOn
@@ -328,24 +240,7 @@ function render() {
         </div>
         <div class="engine-menu" id="engineMenu">${engineMenu}</div>
       </form>
-      <div class="hint"><kbd>/</kbd><span>untuk mencari</span><span>·</span><span>atau langsung ketik alamat situs</span></div>
     </header>
-
-    <section class="section">
-      <div class="section-head">
-        <div class="section-title">${I.bolt}<span>Akses cepat</span></div>
-        <div class="section-sub">${state.bookmarks && state.bookmarks.length ? 'Dari bookmark Anda' : 'Situs populer untuk memulai'}</div>
-      </div>
-      <div class="grid">${tiles}</div>
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <div class="section-title">${I.clock}<span>Sering dikunjungi</span></div>
-        <div class="section-sub">${frequent.length ? 'Berdasarkan riwayat lokal' : ''}</div>
-      </div>
-      ${freqHtml}
-    </section>
 
     <footer class="foot">
       <button type="button" class="pill ${shieldOn ? 'on' : 'off'}" id="shieldPill" title="Kelola ICharust Shield">${shieldOn ? I.shield : I.shieldOff}<span>${shieldLabel}</span></button>
