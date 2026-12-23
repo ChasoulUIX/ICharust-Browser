@@ -1103,6 +1103,7 @@ impl NativeChrome {
         add_item("Layar penuh (F11)", ChromeAction::ToggleFullscreen);
         add_item("Inspektur / DevTools (F12)", ChromeAction::ToggleDevtools);
         add_item("Pengaturan", ChromeAction::OpenModal("settings".into()));
+        add_item("Tentang ICharust", ChromeAction::OpenModal("about".into()));
         vbox.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 3);
         add_item("Keluar", ChromeAction::Quit);
 

@@ -94,6 +94,12 @@ Variabel lingkungan:
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom in / out / reset |
 | `F11` / `F12` | Layar penuh / Inspektur |
 
+## Tentang
+
+**ICharust Browser** dibuat dengan Rust, GTK3, dan WebKitGTK 4.1 untuk pengalaman browsing yang cepat dan hemat RAM.
+
+- **Support Dev**: [https://www.instagram.com/chasoul.uix/](https://www.instagram.com/chasoul.uix/)
+
 ## Lisensi
 
 [MIT](https://opensource.org/licenses/MIT)

@@ -280,7 +280,34 @@ fn scheme_request(req: &webkit2gtk::URISchemeRequest, weak: &Weak<RefCell<Browse
                         "code" => code = v.parse().unwrap_or(0),
                         "msg" => msg = v.into_owned(),
                         "tls" => tls = v == "1" || v == "true",
-                        _ => {}
+                        "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
+            }
+            _ => {}
                     }
                 }
             }
@@ -749,6 +776,33 @@ impl Browser {
                     self.chrome.close_find();
                 }
             }
+            "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
+            }
             _ => {}
         }
     }
@@ -864,6 +918,7 @@ impl Browser {
                 "bookmarks" => "Bookmark — ICharust",
                 "history" => "Riwayat — ICharust",
                 "downloads" => "Unduhan — ICharust",
+                "about" => "Tentang — ICharust Browser",
                 _ => "Pengaturan — ICharust",
             }),
             Some(&self.window),
@@ -945,6 +1000,33 @@ impl Browser {
                 }
                 scroll.add(&list);
                 area.pack_start(&scroll, true, true, 0);
+            }
+            "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
             }
             _ => {
                 let restore = gtk::CheckButton::with_label("Pulihkan sesi tab saat dibuka");
@@ -1570,6 +1652,33 @@ impl Browser {
             LoadEvent::Started => self.on_load_started(id, v),
             LoadEvent::Committed => self.on_load_committed(id, v),
             LoadEvent::Finished => self.on_load_finished(id, v),
+            "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
+            }
             _ => {}
         }
     }
@@ -1924,7 +2033,34 @@ impl Browser {
             match k.as_ref() {
                 "name" => name = v.into_owned(),
                 "value" => value = v.into_owned(),
-                _ => {}
+                "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
+            }
+            _ => {}
             }
         }
         match name.as_str() {
@@ -1938,6 +2074,33 @@ impl Browser {
                     self.emit_settings();
                     self.push_special_pages();
                 }
+            }
+            "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
             }
             _ => {}
         }
@@ -2393,7 +2556,34 @@ impl Browser {
                         }
                     }
                 }
-                _ => {}
+                "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
+            }
+            _ => {}
             }
         }
         let after = [self.settings.adblock_easylist, self.settings.adblock_easyprivacy];
@@ -2623,6 +2813,33 @@ impl Browser {
             "zoom" => {
                 let dir = msg.get("dir").and_then(Value::as_str).unwrap_or("");
                 self.zoom_active(dir);
+            }
+            "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
             }
             _ => {}
         }
@@ -3023,6 +3240,33 @@ impl Browser {
             "minimize" => self.window.iconify(),
             "toggleMaximize" => self.toggle_maximize(),
             "close" => self.quit(),
+            "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
+            }
             _ => {}
         }
     }
@@ -3240,7 +3484,34 @@ impl Browser {
                         return true;
                     }
                 }
-                _ => {}
+                "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
+            }
+            _ => {}
             }
         }
         false
@@ -3331,7 +3602,34 @@ fn debug_command(weak: &Weak<RefCell<Browser>>, line: &str) {
                     "ctrl" => ctrl = true,
                     "shift" => shift = true,
                     "alt" => alt = true,
-                    _ => {}
+                    "about" => {
+                let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_xalign(0.0);
+                area.pack_start(&title, false, false, 4);
+
+                let desc = gtk::Label::new(Some(
+                    "Browser native Rust (GTK3 + WebKitGTK 4.1) yang ringan dengan ICharust Shield bawaan.",
+                ));
+                desc.set_line_wrap(true);
+                desc.set_xalign(0.0);
+                area.pack_start(&desc, false, false, 2);
+
+                let support_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                support_row.pack_start(&gtk::Label::new(Some("Support Dev :")), false, false, 0);
+                let ig_btn = gtk::Button::with_label("https://www.instagram.com/chasoul.uix/");
+                ig_btn.set_relief(gtk::ReliefStyle::None);
+                let w2 = w.clone();
+                let d2 = dialog.clone();
+                ig_btn.connect_clicked(move |_| {
+                    with_browser(&w2, |b| {
+                        b.create_tab("https://www.instagram.com/chasoul.uix/", false, true, true);
+                    });
+                    d2.close();
+                });
+                support_row.pack_start(&ig_btn, false, false, 0);
+                area.pack_start(&support_row, false, false, 6);
+            }
+            _ => {}
                 }
             }
             with_browser(weak, |b| {
