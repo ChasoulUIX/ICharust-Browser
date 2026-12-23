@@ -1,5 +1,10 @@
 # ICharust Browser
 
+[![Total Downloads](https://shields.io)](https://github.com)
+[![Debian/Ubuntu (.deb)](https://shields.io)](https://github.com)
+[![Fedora/RHEL (.rpm)](https://shields.io)](https://github.com)
+
+
 **Browser native Linux yang ~3–4× lebih hemat RAM dari Chrome & Brave.**
 Dibangun dengan **Rust + GTK3 + WebKitGTK 4.1**, antarmuka gelap modern, dan **ICharust Shield** (adblock & anti-tracker bawaan). Tanpa telemetry, tanpa sinkronisasi akun, tanpa proses background yang menyedot memori.
 
