@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=ICharust Browser
+GenericName=Web Browser
+Comment=Browser native Rust dengan UI modern dan adblock bawaan (ICharust Shield)
+Exec=icharust %U
+Icon=icharust
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;
+StartupNotify=true
+StartupWMClass=icharust
+Keywords=browser;web;internet;rust;adblock;icharust;
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=Jendela Baru
+Exec=icharust
+
+[Desktop Action new-private-window]
+Name=Jendela Privat Baru
+Exec=icharust --private %U

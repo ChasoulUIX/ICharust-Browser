@@ -1,0 +1,11 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=/usr/lib64
+includedir=${prefix}/include
+
+Name: JavaScriptCoreGTK
+Description: JavaScriptCoreGTK 4.1 (runtime shim)
+Version: 2.54.3
+Requires: glib-2.0 gobject-2.0
+Libs: -L${pcfiledir}/../lib -L${libdir} -ljavascriptcoregtk-4.1
+Cflags: -I${includedir}/webkitgtk-4.1

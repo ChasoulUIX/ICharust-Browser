@@ -1,0 +1,11 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=/usr/lib64
+includedir=${prefix}/include
+
+Name: libsoup
+Description: libsoup 3 (runtime shim)
+Version: 3.6.6
+Requires: glib-2.0 gobject-2.0 gio-2.0
+Libs: -L${pcfiledir}/../lib -L${libdir} -lsoup-3.0
+Cflags: -I${includedir}/libsoup-3.0

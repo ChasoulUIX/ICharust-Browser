@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="id" data-theme="__THEME__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Tab baru</title>
+<style>
+@font-face { font-family: 'Inter'; src: url('__FONT_INTER__') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('__FONT_SERIF__') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('__FONT_SERIF_ITALIC__') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('__FONT_MONO__') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100%; }
+html[data-theme="dark"] {
+  --bg: #0b0d12; --bg-2: #0e1118; --text: #f4f1eb; --muted: #979eb0; --faint: #666d80;
+  --line: rgba(255,255,255,.075); --line-strong: rgba(255,255,255,.14);
+  --card: rgba(255,255,255,.038); --card-hover: rgba(255,255,255,.075);
+  --field: rgba(255,255,255,.055); --field-focus: rgba(20,23,32,.92);
+  --accent: #ff7a45; --accent-2: #ffb36b; --accent-soft: rgba(255,122,69,.14); --accent-line: rgba(255,122,69,.34);
+  --green: #4ade80; --green-soft: rgba(74,222,128,.12); --red: #ff6b6b; --red-soft: rgba(255,107,107,.13);
+  --glow-1: rgba(255,122,69,.16); --glow-2: rgba(124,74,255,.10);
+  --shadow: 0 20px 60px rgba(0,0,0,.42);
+}
+html[data-theme="light"] {
+  --bg: #f7f4ee; --bg-2: #f1ece3; --text: #1d1a16; --muted: #6c655b; --faint: #999184;
+  --line: rgba(32,26,18,.09); --line-strong: rgba(32,26,18,.16);
+  --card: rgba(255,255,255,.66); --card-hover: #ffffff;
+  --field: rgba(255,255,255,.78); --field-focus: #ffffff;
+  --accent: #e4581c; --accent-2: #c24711; --accent-soft: rgba(228,88,28,.1); --accent-line: rgba(228,88,28,.34);
+  --green: #16a34a; --green-soft: rgba(22,163,74,.1); --red: #dc2626; --red-soft: rgba(220,38,38,.09);
+  --glow-1: rgba(255,138,76,.20); --glow-2: rgba(124,94,255,.09);
+  --shadow: 0 20px 54px rgba(60,40,20,.14);
+}
+body {
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background .25s ease, color .25s ease;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(760px 460px at 18% -8%, var(--glow-1), transparent 62%),
+    radial-gradient(700px 520px at 92% 8%, var(--glow-2), transparent 60%),
+    radial-gradient(900px 600px at 50% 118%, rgba(255,122,69,.07), transparent 65%);
+}
+body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .5;
+  background-image: radial-gradient(rgba(127,127,127,.14) .6px, transparent .6px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 20%, transparent 75%);
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
+input { font: inherit; color: inherit; background: none; border: 0; outline: none; }
+
+.page { position: relative; z-index: 1; max-width: 1060px; margin: 0 auto; padding: 56px 36px 44px; min-height: 100vh; display: flex; flex-direction: column; }
+
+.private-banner {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  margin: 0 auto 30px; padding: 7px 16px; border-radius: 999px;
+  background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--accent-2);
+  font-size: 12px; font-weight: 600; letter-spacing: .01em;
+}
+html[data-theme="dark"] .private-banner { color: #ffc59a; }
+.private-banner svg { width: 14px; height: 14px; }
+
+.hero { text-align: center; margin-top: 4vh; }
+.clock {
+  font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
+  font-size: clamp(74px, 11vw, 132px); line-height: .92; letter-spacing: -.02em;
+  color: var(--text); margin: 0;
+}
+.clock em { font-style: italic; color: var(--accent); }
+.date { margin-top: 10px; font-size: 13px; font-weight: 550; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+
+.search-wrap { position: relative; max-width: 690px; margin: 40px auto 0; }
+.search {
+  display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 8px 0 20px;
+  background: var(--field); border: 1px solid var(--line-strong); border-radius: 999px;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: var(--shadow);
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.search:focus-within { border-color: var(--accent-line); background: var(--field-focus); box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow); transform: translateY(-1px); }
+.search-icon { width: 20px; height: 20px; color: var(--faint); flex: none; }
+.search input { flex: 1; min-width: 0; height: 100%; font-size: 16px; font-weight: 450; letter-spacing: -.005em; }
+.search input::placeholder { color: var(--faint); }
+.search-submit {
+  display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%;
+  background: linear-gradient(135deg, #ffa15f 0%, #ff7440 48%, #ec4c24 100%); color: #1f0d05; flex: none;
+  box-shadow: 0 6px 18px rgba(236,76,36,.35); transition: transform .15s ease, box-shadow .15s ease;
+}
+.search-submit:hover { transform: scale(1.05); box-shadow: 0 8px 22px rgba(236,76,36,.48); }
+.search-submit svg { width: 18px; height: 18px; }
+.engine-chip {
+  display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--muted);
+  flex: none; transition: background .15s ease, color .15s ease;
+}
+.engine-chip:hover { background: var(--card-hover); color: var(--text); }
+.engine-chip .dot { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 9px; font-weight: 750; display: flex; align-items: center; justify-content: center; }
+.engine-chip svg { width: 11px; height: 11px; opacity: .7; }
+.engine-menu {
+  position: absolute; right: 64px; top: 66px; z-index: 5; min-width: 190px; padding: 6px;
+  background: var(--bg-2); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: var(--shadow);
+  display: none;
+}
+.engine-menu.open { display: block; }
+.engine-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 10px; font-size: 13px; font-weight: 500; text-align: left; color: var(--text); }
+.engine-menu button:hover { background: var(--card-hover); }
+.engine-menu button.on { background: var(--accent-soft); color: var(--accent-2); }
+.engine-menu .dot { width: 20px; height: 20px; border-radius: 50%; background: var(--card-hover); font-size: 10px; font-weight: 750; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.engine-menu button.on .dot { background: var(--accent); color: #fff; }
+.hint { margin-top: 14px; font-size: 12px; color: var(--faint); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.hint kbd { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; padding: 2px 6px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
+
+.section { margin-top: 44px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 0 4px; }
+.section-title { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.section-title svg { width: 14px; height: 14px; color: var(--accent); }
+.section-sub { font-size: 12px; color: var(--faint); }
+
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tile {
+  position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 14px; min-width: 0;
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  transition: transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.tile:hover { background: var(--card-hover); border-color: var(--line-strong); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(0,0,0,.16); }
+.tile-fav {
+  width: 38px; height: 38px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center;
+  font-family: 'Instrument Serif', Georgia, serif; font-size: 21px; font-weight: 400; color: #fff; overflow: hidden;
+  background: linear-gradient(135deg, #ff9a5c, #e8461f);
+}
+.tile-fav.c2 { background: linear-gradient(135deg, #7c9bff, #4059d6); }
+.tile-fav.c3 { background: linear-gradient(135deg, #57d9a3, #128a63); }
+.tile-fav.c4 { background: linear-gradient(135deg, #c59bff, #7a45d6); }
+.tile-fav.c5 { background: linear-gradient(135deg, #ffd166, #d68910); }
+.tile-fav img { width: 20px; height: 20px; }
+.tile-text { min-width: 0; flex: 1; }
+.tile-title { font-size: 13px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-host { margin-top: 2px; font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-add { border-style: dashed; background: transparent; color: var(--muted); }
+.tile-add .tile-fav { background: var(--card); border: 1px dashed var(--line-strong); color: var(--muted); font-size: 20px; }
+.tile-add:hover { color: var(--text); }
+
+.frequent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.freq {
+  display: flex; align-items: center; gap: 11px; padding: 10px 12px; min-width: 0; border-radius: 14px;
+  background: var(--card); border: 1px solid var(--line); transition: background .16s ease, border-color .16s ease;
+}
+.freq:hover { background: var(--card-hover); border-color: var(--line-strong); }
+.freq-fav { width: 30px; height: 30px; border-radius: 9px; flex: none; display: flex; align-items: center; justify-content: center; font-family: 'Instrument Serif', Georgia, serif; font-size: 17px; color: var(--accent-2); background: var(--accent-soft); border: 1px solid var(--accent-line); }
+.freq-text { min-width: 0; flex: 1; }
+.freq-title { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.freq-host { margin-top: 1px; font-size: 11px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.freq-count { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; color: var(--faint); flex: none; }
+.empty { padding: 18px 16px; text-align: center; font-size: 12.5px; color: var(--faint); border: 1px dashed var(--line); border-radius: 16px; }
+
+.foot { margin-top: auto; padding-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 13px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 12px; font-weight: 550; color: var(--muted); transition: border-color .15s ease, background .15s ease, color .15s ease; }
+.pill:hover { background: var(--card-hover); color: var(--text); border-color: var(--line-strong); }
+.pill svg { width: 15px; height: 15px; }
+.pill.on { color: var(--green); border-color: var(--green-soft); background: var(--green-soft); }
+.pill.off { color: var(--red); border-color: var(--red-soft); background: var(--red-soft); }
+.pill .bolt { font-weight: 700; color: var(--text); }
+.made { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--faint); letter-spacing: .01em; }
+.made .brand-mark { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, #ffbc7a, #ff7a45 50%, #e8461f); display: inline-flex; align-items: center; justify-content: center; color: #fff9f4; }
+.made .brand-mark svg { width: 13px; height: 13px; }
+.made b { color: var(--muted); font-weight: 650; }
+
+@media (max-width: 860px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .frequent { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page { padding: 36px 22px 30px; }
+  .hero { margin-top: 2vh; }
+}
+@media (max-width: 560px) {
+  .frequent { grid-template-columns: 1fr; }
+  .engine-chip span.label { display: none; }
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const DATA = /*__DATA__*/null;
+</script>
+<script>
+(() => {
+'use strict';
+
+const ENGINES = [
+  { id: 'google', name: 'Google', template: 'https://www.google.com/search?q=', host: 'google.com' },
+  { id: 'duckduckgo', name: 'DuckDuckGo', template: 'https://duckduckgo.com/?q=', host: 'duckduckgo.com' },
+  { id: 'brave', name: 'Brave Search', template: 'https://search.brave.com/search?q=', host: 'search.brave.com' },
+  { id: 'bing', name: 'Bing', template: 'https://www.bing.com/search?q=', host: 'bing.com' },
+  { id: 'startpage', name: 'Startpage', template: 'https://www.startpage.com/sp/search?query=', host: 'startpage.com' },
+  { id: 'ecosia', name: 'Ecosia', template: 'https://www.ecosia.org/search?q=', host: 'ecosia.org' },
+];
+const DEFAULTS = [
+  { title: 'GitHub', url: 'https://github.com' },
+  { title: 'Rust', url: 'https://www.rust-lang.org' },
+  { title: 'Wikipedia', url: 'https://www.wikipedia.org' },
+  { title: 'MDN Web Docs', url: 'https://developer.mozilla.org' },
+  { title: 'Hacker News', url: 'https://news.ycombinator.com' },
+  { title: 'YouTube', url: 'https://www.youtube.com' },
+  { title: 'Reddit', url: 'https://www.reddit.com' },
+  { title: 'DuckDuckGo', url: 'https://duckduckgo.com' },
+];
+const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+let state = Object.assign({
+  theme: 'dark',
+  private: false,
+  engine: 'google',
+  bookmarks: [],
+  historyTop: [],
+  shield: { enabled: false, totalRules: 0, activeLists: 0 },
+  version: '0.1.0',
+}, DATA || {});
+state.engine = state.engine || 'google';
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtNum = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
+const colorClass = (url) => { let h = 0; const s = String(url || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return 'c' + ((h % 5) + 1); };
+const monogram = (title, url) => { const src = String(title || '').trim() || hostOf(url); const m = src.match(/[A-Za-z0-9]/); return m ? m[0].toUpperCase() : '•'; };
+const engineById = (id) => ENGINES.find((e) => e.id === id) || ENGINES[0];
+const engineLetter = (e) => (e.name || '?').slice(0, 1).toUpperCase();
+
+const svg = (body, w) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 2}" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const I = {
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>', 2),
+  arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 2.2),
+  chevron: svg('<path d="m6 9 6 6 6-6"/>', 2.2),
+  shield: svg('<path d="M12 3.2 4.6 6v5.7c0 4.5 3.1 7.7 7.4 9.1 4.3-1.4 7.4-4.6 7.4-9.1V6L12 3.2Z"/><path d="m8.7 12.1 2.2 2.2 4.4-4.5"/>', 2),
+  shieldOff: svg('<path d="M12 3.2 4.6 6v5.7c0 4.5 3.1 7.7 7.4 9.1 4.3-1.4 7.4-4.6 7.4-9.1V6L12 3.2Z"/><path d="m9 9 6 6M15 9l-6 6"/>', 2),
+  clock: svg('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.1 1.9"/>', 1.9),
+  bolt: svg('<path d="M12 4.5v9"/><circle cx="12" cy="18.2" r="1.3" fill="currentColor" stroke="none"/>', 2.3),
+  plus: svg('<path d="M12 5v14M5 12h14"/>', 2),
+  lock: svg('<rect x="5" y="10.8" width="14" height="9.4" rx="2.2"/><path d="M8 10.8V7.8a4 4 0 0 1 8 0v3"/>', 2),
+  spark: svg('<path d="M12 5v9"/><circle cx="12" cy="18" r="1.2" fill="currentColor" stroke="none"/>', 2.4),
+};
+
+function searchUrl(engine, q) {
+  const e = engineById(engine);
+  return e.template + encodeURIComponent(q);
+}
+function looksLikeUrl(raw) {
+  const s = raw.trim();
+  if (!s || /\s/.test(s)) return false;
+  if (/^(https?|file|about):/i.test(s)) return true;
+  if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(s)) return true;
+  const first = s.split('/')[0];
+  if (!first || first.startsWith('.') || first.endsWith('.')) return false;
+  const host = first.split(':')[0];
+  const tld = host.split('.').pop();
+  return host.includes('.') && tld.length >= 2 && /^[a-z]{2,}$/i.test(tld);
+}
+function go(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return;
+  if (looksLikeUrl(raw)) {
+    window.location.href = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : (/^localhost|^127\.|^\[::1\]/i.test(raw) ? 'http://' + raw : 'https://' + raw);
+  } else {
+    window.location.href = searchUrl(state.engine, raw);
+  }
+}
+
+function tileHtml(item, idx) {
+  const title = item.title || hostOf(item.url) || item.url;
+  const host = hostOf(item.url) || item.url;
+  return `<a class="tile" href="${esc(item.url)}" title="${esc(title)}" data-idx="${idx}">
+    <span class="tile-fav ${colorClass(item.url)}">${esc(monogram(title, item.url))}</span>
+    <span class="tile-text"><span class="tile-title">${esc(title)}</span><span class="tile-host">${esc(host)}</span></span>
+  </a>`;
+}
+
+function render() {
+  document.documentElement.dataset.theme = state.theme === 'light' ? 'light' : 'dark';
+  document.title = state.private ? 'Tab privat' : 'Tab baru';
+  const root = document.getElementById('root');
+  const engine = engineById(state.engine);
+  const quick = (state.bookmarks && state.bookmarks.length ? state.bookmarks.slice(0, 8) : DEFAULTS);
+  const tiles = quick.map((b, i) => tileHtml({ title: b.title, url: b.url }, i)).join('');
+  const frequent = (state.historyTop || []).slice(0, 6);
+  const freqHtml = frequent.length
+    ? `<div class="frequent">${frequent.map((h) => `
+        <a class="freq" href="${esc(h.url)}" title="${esc(h.title || h.url)}">
+          <span class="freq-fav">${esc(monogram(h.title, h.url))}</span>
+          <span class="freq-text"><span class="freq-title">${esc(h.title || hostOf(h.url) || h.url)}</span><span class="freq-host">${esc(hostOf(h.url) || h.url)}</span></span>
+          <span class="freq-count">${fmtNum(h.visits || 0)}×</span>
+        </a>`).join('')}</div>`
+    : `<div class="empty">Belum ada riwayat kunjungan. Situs yang paling sering Anda buka akan muncul di sini.</div>`;
+  const shield = state.shield || {};
+  const shieldOn = !!shield.enabled;
+  const shieldLabel = shieldOn
+    ? `Shield aktif · <span class="bolt">${fmtNum(shield.totalRules)}</span> aturan` + (shield.activeLists ? ` · ${shield.activeLists} daftar` : '')
+    : 'Shield nonaktif';
+  const engineMenu = ENGINES.map((e) => `<button type="button" data-engine="${e.id}" class="${e.id === engine.id ? 'on' : ''}"><span class="dot">${esc(engineLetter(e))}</span><span>${esc(e.name)}</span></button>`).join('');
+
+  root.innerHTML = `
+  <div class="page">
+    ${state.private ? `<div class="private-banner">${I.lock}<span>Mode privat — riwayat, cookie, dan cache tab ini tidak disimpan</span></div>` : ''}
+    <header class="hero">
+      <h1 class="clock" id="clock">--<em>:</em>--</h1>
+      <div class="date" id="date"></div>
+      <form class="search-wrap" id="searchForm" autocomplete="off">
+        <div class="search">
+          <span class="search-icon">${I.search}</span>
+          <input id="q" type="text" placeholder="Telusuri web dengan ${esc(engine.name)}" spellcheck="false" autocomplete="off" aria-label="Telusuri atau masukkan alamat" />
+          <button type="button" class="engine-chip" id="engineChip" title="Ganti mesin pencari">
+            <span class="dot">${esc(engineLetter(engine))}</span><span class="label">${esc(engine.name)}</span>${I.chevron}
+          </button>
+          <button type="submit" class="search-submit" aria-label="Cari">${I.arrow}</button>
+        </div>
+        <div class="engine-menu" id="engineMenu">${engineMenu}</div>
+      </form>
+      <div class="hint"><kbd>/</kbd><span>untuk mencari</span><span>·</span><span>atau langsung ketik alamat situs</span></div>
+    </header>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">${I.bolt}<span>Akses cepat</span></div>
+        <div class="section-sub">${state.bookmarks && state.bookmarks.length ? 'Dari bookmark Anda' : 'Situs populer untuk memulai'}</div>
+      </div>
+      <div class="grid">${tiles}</div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">${I.clock}<span>Sering dikunjungi</span></div>
+        <div class="section-sub">${frequent.length ? 'Berdasarkan riwayat lokal' : ''}</div>
+      </div>
+      ${freqHtml}
+    </section>
+
+    <footer class="foot">
+      <button type="button" class="pill ${shieldOn ? 'on' : 'off'}" id="shieldPill" title="Kelola ICharust Shield">${shieldOn ? I.shield : I.shieldOff}<span>${shieldLabel}</span></button>
+      <div class="made">
+        <span class="brand-mark">${I.spark}</span>
+        <span><b>ICharust Browser</b> ${esc(state.version || '')} · Rust + WebKitGTK</span>
+      </div>
+    </footer>
+  </div>`;
+  wire();
+  tick();
+}
+
+function wire() {
+  const form = document.getElementById('searchForm');
+  const q = document.getElementById('q');
+  if (form && q) {
+    form.addEventListener('submit', (e) => { e.preventDefault(); go(q.value); });
+  }
+  const chip = document.getElementById('engineChip');
+  const menu = document.getElementById('engineMenu');
+  if (chip && menu) {
+    chip.addEventListener('click', (e) => { e.stopPropagation(); menu.classList.toggle('open'); });
+    menu.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-engine]');
+      if (!btn) return;
+      state.engine = btn.dataset.engine;
+      menu.classList.remove('open');
+      render();
+      const inp = document.getElementById('q');
+      if (inp) inp.focus();
+      window.location.href = 'icharust://action?name=setEngine&value=' + encodeURIComponent(state.engine);
+    });
+  }
+  const pill = document.getElementById('shieldPill');
+  if (pill) pill.addEventListener('click', () => {
+    window.location.href = 'icharust://action?name=openShield';
+  });
+}
+
+let clockTimer = 0;
+const pad = (n) => String(n).padStart(2, '0');
+function tick() {
+  const c = document.getElementById('clock');
+  const d = document.getElementById('date');
+  if (!c || !d) return;
+  const now = new Date();
+  c.innerHTML = `${pad(now.getHours())}<em>:</em>${pad(now.getMinutes())}`;
+  d.textContent = `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  if (!clockTimer) clockTimer = setInterval(tick, 15000);
+}
+
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+  if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    const q = document.getElementById('q');
+    if (q) q.focus();
+  } else if (e.key === 'Escape') {
+    const m = document.getElementById('engineMenu');
+    if (m) m.classList.remove('open');
+    const q = document.getElementById('q');
+    if (q && document.activeElement === q) q.blur();
+  }
+});
+
+window.ICNewtab = {
+  update(next) {
+    if (!next) return;
+    state = Object.assign({}, state, next);
+    state.engine = next.engine || state.engine;
+    render();
+  }
+};
+
+render();
+})();
+</script>
+</body>
+</html>

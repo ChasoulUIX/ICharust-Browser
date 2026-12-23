@@ -1,0 +1,11 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=/usr/lib64
+includedir=${prefix}/include
+
+Name: WebKit2GTK
+Description: WebKit2GTK 4.1 (runtime shim; development headers not required by gtk-rs)
+Version: 2.54.3
+Requires: gtk+-3.0 javascriptcoregtk-4.1 libsoup-3.0
+Libs: -L${pcfiledir}/../lib -L${libdir} -lwebkit2gtk-4.1
+Cflags: -I${includedir}/webkitgtk-4.1
