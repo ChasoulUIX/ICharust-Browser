@@ -6,9 +6,20 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::gdk;
+use gtk::gdk_pixbuf::Pixbuf;
 use gtk::prelude::*;
 
 use crate::config;
+
+/// Logo orbital IC tertanam untuk brand di titlebar & dialog About (PNG8 ~4 KB).
+const BRAND_MARK_PNG: &[u8] = include_bytes!("../assets/brand-mark.png");
+
+pub(crate) fn brand_pixbuf(size: i32) -> Option<Pixbuf> {
+    let bytes = gtk::glib::Bytes::from_static(BRAND_MARK_PNG);
+    let stream = gio::MemoryInputStream::from_bytes(&bytes);
+    let pix = Pixbuf::from_stream(&stream, None::<&gio::Cancellable>).ok()?;
+    pix.scale_simple(size, size, gtk::gdk_pixbuf::InterpType::Hyper)
+}
 
 /// Aksi yang dikirim dari widget chrome GTK3 ke inti `Browser`.
 #[derive(Clone, Debug)]
@@ -66,33 +77,32 @@ pub struct ShieldView {
 
 const DARK_CSS: &str = r#"
 window, .ic-root {
-    background-color: #0e1015;
-    color: #e9ebf1;
+    background-color: #0b0d12;
+    color: #f4f1eb;
     font-family: "Inter", "Noto Sans", sans-serif;
     font-size: 13px;
 }
 .ic-chrome {
-    background-color: #11141a;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    background-color: #0e1016;
+    background-image:
+        radial-gradient(620px 170px at 50% 0px, rgba(255, 122, 69, 0.16), transparent 78%),
+        radial-gradient(circle at 100% 0px, transparent 42px, rgba(255, 158, 94, 0.14) 43px, transparent 44px),
+        radial-gradient(circle at 100% 0px, transparent 78px, rgba(255, 222, 190, 0.07) 79px, transparent 80px);
+    border-bottom: 1px solid rgba(255, 158, 94, 0.16);
 }
 .ic-titlebar {
     background-color: transparent;
     padding: 6px 8px 0 10px;
 }
 .ic-brand {
-    color: #f4f5f9;
+    color: #fff6ec;
     font-weight: 700;
     font-size: 12.5px;
     padding: 0 8px 0 2px;
 }
 .ic-brand-dot {
-    background-image: linear-gradient(135deg, #ffbc7a 0%, #ff7a45 52%, #e8461f 100%);
-    border-radius: 7px;
     min-width: 20px;
     min-height: 20px;
-    color: #fff9f4;
-    font-weight: 800;
-    font-size: 12px;
 }
 .ic-private-badge {
     background-color: rgba(177, 140, 255, 0.16);
@@ -117,10 +127,11 @@ window, .ic-root {
     color: #e9ebf1;
 }
 .ic-tab-active {
-    background-color: #1b202b;
-    color: #f5f6fa;
-    border-color: rgba(255, 255, 255, 0.10);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 5px 14px rgba(0, 0, 0, 0.22);
+    background-color: #1b171a;
+    color: #fff6ec;
+    border-color: rgba(255, 158, 94, 0.24);
+    border-bottom: 2px solid rgba(255, 122, 69, 0.78);
+    box-shadow: 0 1px 0 rgba(255, 222, 190, 0.05) inset, 0 5px 16px rgba(0, 0, 0, 0.28);
 }
 .ic-tab-btn {
     background: transparent;
@@ -163,34 +174,34 @@ window, .ic-root {
     padding: 0 5px;
 }
 .ic-icon-btn:hover {
-    background-color: rgba(255, 255, 255, 0.07);
-    color: #ffffff;
+    background-color: rgba(255, 122, 69, 0.13);
+    color: #fff6ec;
 }
 .ic-icon-btn:active {
-    background-color: rgba(255, 255, 255, 0.12);
+    background-color: rgba(255, 122, 69, 0.20);
 }
 .ic-icon-btn:disabled {
-    color: rgba(233, 235, 241, 0.22);
+    color: rgba(244, 241, 235, 0.22);
 }
 .ic-win-close:hover {
     background-color: #e5484d;
     color: #ffffff;
 }
 .ic-omni {
-    background-color: #0b0d12;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background-color: #090a0f;
+    border: 1px solid rgba(255, 158, 94, 0.15);
     border-radius: 11px;
     padding: 0 4px;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+    box-shadow: 0 1px 0 rgba(255, 222, 190, 0.03) inset;
 }
 .ic-omni.focus {
     background-color: #0d0f15;
-    border-color: rgba(255, 122, 69, 0.55);
-    box-shadow: 0 0 0 3px rgba(255, 122, 69, 0.13);
+    border-color: rgba(255, 122, 69, 0.58);
+    box-shadow: 0 0 0 3px rgba(255, 122, 69, 0.15), 0 0 20px rgba(255, 122, 69, 0.14);
 }
 .ic-omnibox {
     background: transparent;
-    color: #eef1f7;
+    color: #fff6ec;
     border: none;
     box-shadow: none;
     padding: 5px 7px;
@@ -250,32 +261,32 @@ window, .ic-root {
     background-color: rgba(255, 255, 255, 0.09);
 }
 .ic-findbar {
-    background-color: #151923;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    background-color: #141216;
+    border-bottom: 1px solid rgba(255, 158, 94, 0.14);
     padding: 5px 10px;
 }
 .ic-findbar .ic-omnibox {
-    background-color: #0b0d12;
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background-color: #090a0f;
+    border: 1px solid rgba(255, 158, 94, 0.15);
     border-radius: 9px;
 }
 .ic-findbar .ic-omnibox:focus {
     border-color: rgba(255, 122, 69, 0.55);
 }
 .ic-toast {
-    background-color: #1d2230;
-    color: #f4f6fb;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 999px;
+    background-color: #1c1718;
+    color: #fff6ec;
+    border: 1px solid rgba(255, 158, 94, 0.24);
+    border-radius: 14px;
     padding: 6px 14px;
     font-size: 12px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), 0 0 18px rgba(255, 122, 69, 0.08);
 }
 popover.ic-popover {
-    background-color: #171b24;
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    background-color: #171419;
+    border: 1px solid rgba(255, 158, 94, 0.20);
     border-radius: 13px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.50), 0 4px 14px rgba(0, 0, 0, 0.32);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52), 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 .ic-popover-box {
     background: transparent;
@@ -304,8 +315,13 @@ popover.ic-popover {
     padding: 7px 10px;
 }
 .ic-menu-btn:hover {
-    background-color: rgba(255, 255, 255, 0.07);
-    color: #ffffff;
+    background-color: rgba(255, 122, 69, 0.13);
+    color: #fff6ec;
+}
+dialog.ic-dialog {
+    background-color: #141218;
+    color: #fff6ec;
+    border: 1px solid rgba(255, 158, 94, 0.20);
 }
 "#;
 
@@ -318,7 +334,11 @@ window, .ic-root {
 }
 .ic-chrome {
     background-color: #fbf9f5;
-    border-bottom: 1px solid rgba(32, 26, 18, 0.10);
+    background-image:
+        radial-gradient(620px 170px at 50% 0px, rgba(255, 138, 76, 0.16), transparent 78%),
+        radial-gradient(circle at 100% 0px, transparent 42px, rgba(228, 88, 28, 0.14) 43px, transparent 44px),
+        radial-gradient(circle at 100% 0px, transparent 78px, rgba(228, 88, 28, 0.08) 79px, transparent 80px);
+    border-bottom: 1px solid rgba(228, 88, 28, 0.18);
 }
 .ic-titlebar {
     background-color: transparent;
@@ -331,13 +351,8 @@ window, .ic-root {
     padding: 0 8px 0 2px;
 }
 .ic-brand-dot {
-    background-image: linear-gradient(135deg, #ffbc7a 0%, #ff7a45 52%, #e8461f 100%);
-    border-radius: 7px;
     min-width: 20px;
     min-height: 20px;
-    color: #fff9f4;
-    font-weight: 800;
-    font-size: 12px;
 }
 .ic-private-badge {
     background-color: rgba(124, 58, 237, 0.10);
@@ -364,7 +379,8 @@ window, .ic-root {
 .ic-tab-active {
     background-color: #ffffff;
     color: #1d1a16;
-    border-color: rgba(32, 26, 18, 0.12);
+    border-color: rgba(228, 88, 28, 0.24);
+    border-bottom: 2px solid rgba(228, 88, 28, 0.78);
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.70) inset, 0 4px 12px rgba(64, 45, 22, 0.10);
 }
 .ic-tab-btn {
@@ -422,16 +438,16 @@ window, .ic-root {
     color: #ffffff;
 }
 .ic-omni {
-    background-color: #f0ece5;
-    border: 1px solid rgba(32, 26, 18, 0.12);
+    background-color: #f3eee6;
+    border: 1px solid rgba(228, 88, 28, 0.18);
     border-radius: 11px;
     padding: 0 4px;
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.60) inset;
 }
 .ic-omni.focus {
     background-color: #ffffff;
-    border-color: rgba(228, 88, 28, 0.50);
-    box-shadow: 0 0 0 3px rgba(228, 88, 28, 0.12);
+    border-color: rgba(228, 88, 28, 0.52);
+    box-shadow: 0 0 0 3px rgba(228, 88, 28, 0.13), 0 0 18px rgba(228, 88, 28, 0.10);
 }
 .ic-omnibox {
     background: transparent;
@@ -549,8 +565,13 @@ popover.ic-popover {
     padding: 7px 10px;
 }
 .ic-menu-btn:hover {
-    background-color: rgba(32, 26, 18, 0.06);
-    color: #111111;
+    background-color: rgba(228, 88, 28, 0.11);
+    color: #1d1a16;
+}
+dialog.ic-dialog {
+    background-color: #fbf9f5;
+    color: #1d1a16;
+    border: 1px solid rgba(228, 88, 28, 0.20);
 }
 "#;
 
@@ -604,10 +625,11 @@ impl NativeChrome {
         title_ev.add(&titlebar);
 
         let brand_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        let brand_dot = gtk::Label::new(Some("i"));
+        let brand_dot = gtk::Image::new();
+        if let Some(pixbuf) = brand_pixbuf(20) {
+            brand_dot.set_from_pixbuf(Some(&pixbuf));
+        }
         brand_dot.style_context().add_class("ic-brand-dot");
-        brand_dot.set_halign(gtk::Align::Center);
-        brand_dot.set_valign(gtk::Align::Center);
         let brand_lbl = gtk::Label::new(Some("ICharust"));
         brand_lbl.style_context().add_class("ic-brand");
         let private_badge = gtk::Label::new(Some("Privat"));

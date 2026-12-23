@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none" role="img" aria-label="ICharust IC orbital logo">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="68%">
+      <stop offset="0" stop-color="#291a17"/>
+      <stop offset="0.52" stop-color="#161821"/>
+      <stop offset="1" stop-color="#0d0f15"/>
+    </radialGradient>
+    <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FF7A45" stop-opacity="0.44"/>
+      <stop offset="0.45" stop-color="#FF7A45" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#FF7A45" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="icInk" x1="186" y1="195" x2="326" y2="318" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF8F0"/>
+      <stop offset="1" stop-color="#FFD2AC"/>
+    </linearGradient>
+    <linearGradient id="orbitOrange" x1="60" y1="120" x2="450" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFBC7A" stop-opacity="0.3"/>
+      <stop offset="0.5" stop-color="#FF7A45" stop-opacity="0.82"/>
+      <stop offset="1" stop-color="#E8461F" stop-opacity="0.32"/>
+    </linearGradient>
+    <linearGradient id="orbitLight" x1="80" y1="380" x2="430" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF6EC" stop-opacity="0.22"/>
+      <stop offset="0.5" stop-color="#FFF6EC" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#FFBC7A" stop-opacity="0.22"/>
+    </linearGradient>
+    <radialGradient id="planetWarm" cx="35%" cy="30%" r="70%">
+      <stop offset="0" stop-color="#FFF3E2"/>
+      <stop offset="0.55" stop-color="#FFAB63"/>
+      <stop offset="1" stop-color="#E8461F"/>
+    </radialGradient>
+    <radialGradient id="planetGold" cx="35%" cy="30%" r="70%">
+      <stop offset="0" stop-color="#FFF7E8"/>
+      <stop offset="1" stop-color="#FFC45C"/>
+    </radialGradient>
+    <radialGradient id="planetBlue" cx="35%" cy="30%" r="70%">
+      <stop offset="0" stop-color="#CFE1FF"/>
+      <stop offset="1" stop-color="#74A7FF"/>
+    </radialGradient>
+    <clipPath id="iconClip">
+      <rect x="0" y="0" width="512" height="512" rx="112"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#iconClip)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+
+    <!-- warm core glow -->
+    <circle cx="256" cy="256" r="168" fill="url(#sunGlow)"/>
+
+    <!-- outer dotted celestial boundary -->
+    <circle cx="256" cy="256" r="226" stroke="#FF7A45" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="2 9"/>
+
+    <!-- orbit 1: tilted wide -->
+    <ellipse cx="256" cy="256" rx="215" ry="105" transform="rotate(-24 256 256)" stroke="url(#orbitOrange)" stroke-width="2.6"/>
+    <!-- orbit 2: counter tilted -->
+    <ellipse cx="256" cy="256" rx="210" ry="120" transform="rotate(28 256 256)" stroke="url(#orbitLight)" stroke-width="2.2"/>
+    <!-- orbit 3: inner ring around the IC core -->
+    <circle cx="256" cy="256" r="106" stroke="#FF9E5E" stroke-opacity="0.42" stroke-width="1.8"/>
+    <path d="M 256 150 A 106 106 0 0 1 350 208" stroke="#FFD2AC" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- planets on their orbits -->
+    <g>
+      <circle cx="426" cy="141" r="13" fill="#FF7A45" fill-opacity="0.18"/>
+      <circle cx="426" cy="141" r="8.5" fill="url(#planetWarm)"/>
+      <ellipse cx="426" cy="141" rx="16" ry="5" transform="rotate(-24 426 141)" stroke="#FFD2AC" stroke-opacity="0.45" stroke-width="1.2"/>
+
+      <circle cx="136.4" cy="114.5" r="6.5" fill="url(#planetGold)"/>
+      <circle cx="194.8" cy="382.8" r="5" fill="url(#planetBlue)"/>
+      <circle cx="375.6" cy="397.5" r="4" fill="#FFF6EC" fill-opacity="0.75"/>
+      <circle cx="335.7" cy="189.1" r="4.5" fill="url(#planetGold)"/>
+      <circle cx="159.6" cy="370.9" r="3.2" fill="#FFBC7A" fill-opacity="0.75"/>
+    </g>
+
+    <!-- IC monogram: the core -->
+    <g fill="url(#icInk)">
+      <rect x="189" y="195" width="18" height="122" rx="9"/>
+    </g>
+    <path d="M 314 221 A 52 52 0 1 0 314 291" stroke="url(#icInk)" stroke-width="19" stroke-linecap="round"/>
+
+    <!-- subtle rim highlight -->
+    <rect x="0.75" y="0.75" width="510.5" height="510.5" rx="111.25" stroke="#FFF6EC" stroke-opacity="0.1" stroke-width="1.5"/>
+  </g>
+</svg>

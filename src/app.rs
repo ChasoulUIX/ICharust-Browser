@@ -970,6 +970,7 @@ impl Browser {
             &[("Tutup", gtk::ResponseType::Close)],
         );
         dialog.set_default_size(520, 420);
+        dialog.style_context().add_class("ic-dialog");
         let area = dialog.content_area();
         area.set_margin_top(12);
         area.set_margin_bottom(12);
@@ -1046,7 +1047,13 @@ impl Browser {
                 area.pack_start(&scroll, true, true, 0);
             }
             "about" => {
+                if let Some(pixbuf) = crate::chrome_gtk::brand_pixbuf(64) {
+                    let mark = gtk::Image::from_pixbuf(Some(&pixbuf));
+                    mark.set_halign(gtk::Align::Center);
+                    area.pack_start(&mark, false, false, 8);
+                }
                 let title = gtk::Label::new(Some(&format!("ICharust Browser v{}", APP_VERSION)));
+                title.set_halign(gtk::Align::Center);
                 title.set_xalign(0.0);
                 area.pack_start(&title, false, false, 4);
 
