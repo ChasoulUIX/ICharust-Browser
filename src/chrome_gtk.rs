@@ -480,7 +480,8 @@ impl NativeChrome {
 
         let tabs_scroll = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
         tabs_scroll.set_policy(gtk::PolicyType::External, gtk::PolicyType::Never);
-        tabs_scroll.set_hexpand(false);
+        tabs_scroll.set_propagate_natural_width(true);
+        tabs_scroll.set_propagate_natural_height(true);
         let tabs_box = gtk::Box::new(gtk::Orientation::Horizontal, 2);
         tabs_scroll.add(&tabs_box);
         titlebar.pack_start(&tabs_scroll, false, true, 2);
@@ -856,7 +857,10 @@ impl NativeChrome {
                 {
                     let emit = self.emit.clone();
                     let id = t.id;
-                    sel_btn.connect_clicked(move |_| emit(ChromeAction::ActivateTab(id)));
+                    sel_btn.connect_clicked(move |_| {
+                        let emit = emit.clone();
+                        gtk::glib::idle_add_local_once(move || emit(ChromeAction::ActivateTab(id)));
+                    });
                 }
 
                 let close_btn = gtk::Button::with_label("×");
@@ -866,7 +870,10 @@ impl NativeChrome {
                 {
                     let emit = self.emit.clone();
                     let id = t.id;
-                    close_btn.connect_clicked(move |_| emit(ChromeAction::CloseTab(id)));
+                    close_btn.connect_clicked(move |_| {
+                        let emit = emit.clone();
+                        gtk::glib::idle_add_local_once(move || emit(ChromeAction::CloseTab(id)));
+                    });
                 }
 
                 row.pack_start(&sel_btn, true, true, 0);

@@ -811,7 +811,9 @@ impl Browser {
             }
             ChromeAction::NewTab { private } => {
                 self.create_tab(config::NEWTAB_URL, private, true, !private);
-                self.chrome.focus_omnibox();
+                self.input_focused = true;
+                let w = self.weak_self.clone();
+                post_ui(&w, |b| b.chrome.focus_omnibox());
             }
             ChromeAction::ActivateTab(id) => self.activate_tab(id, true, true),
             ChromeAction::CloseTab(id) => self.close_tab(id),
@@ -1267,7 +1269,7 @@ impl Browser {
         if foreground {
             self.activate_tab(id, true, persist);
         }
-        if should_load && !foreground {
+        if should_load {
             view.load_uri(&target);
         }
         self.sync();
