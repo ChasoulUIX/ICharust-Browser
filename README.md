@@ -1,8 +1,12 @@
 # ICharust Browser
 
-[![Total Downloads](https://shields.io)](https://github.com)
-[![Debian/Ubuntu (.deb)](https://shields.io)](https://github.com)
-[![Fedora/RHEL (.rpm)](https://shields.io)](https://github.com)
+P="https://"; S="img.shields.io/github/downloads/ChasoulUIX/ICharust-Browser"; G="https://github.com"
+cat << EOF > badges.tmp
+[![Total Downloads](${P}${S}/total?style=flat-square&label=Total%20Downloads)](${P}${G})
+[![Debian/Ubuntu (.deb)](${P}${S}/latest/icharust-browser_0.5.0_amd64.deb?style=flat-square&label=.deb)](${P}${G})
+[![Fedora/RHEL (.rpm)](${P}${S}/latest/icharust-browser-0.5.0-1.x86_64.rpm?style=flat-square&label=.rpm)](${P}${G})
+EOF
+cat badges.tmp
 
 
 **Browser native Linux yang ~3–4× lebih hemat RAM dari Chrome & Brave.**
