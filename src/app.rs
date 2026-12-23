@@ -15,7 +15,8 @@ use gtk::prelude::*;
 use java_script_core::ValueExt as _;
 use serde_json::{json, Value};
 use webkit2gtk::{
-    DownloadExt, FindControllerExt, FindOptions, LoadEvent, NavigationPolicyDecision,
+    DownloadExt, FindControllerExt, FindOptions, HardwareAccelerationPolicy, LoadEvent,
+    NavigationPolicyDecision,
     NavigationPolicyDecisionExt, NetworkError,
     PermissionRequestExt, PolicyDecision, PolicyDecisionExt, PolicyDecisionType, PolicyError,
     ResponsePolicyDecision, ResponsePolicyDecisionExt, SettingsExt, URIRequestExt, URIResponseExt,
@@ -82,16 +83,28 @@ const FORCE_DARK_JS: &str = r#"(function () {
     }
     return false;
   }
+  // Filter invert() pada seluruh dokumen memaksa setiap frame video
+  // difilter ulang (dan video terinversi dua kali). Di halaman yang punya
+  // video, mode gelap paksa tidak dipasang sama sekali. Audio tidak
+  // menghasilkan frame, jadi tidak ikut menonaktifkan mode gelap.
+  function hasVideo() {
+    return !!document.querySelector('video');
+  }
   function apply(enabled) {
     window.__icharustForceDark = !!enabled;
     var root = document.documentElement;
     if (!root) return;
-    root.classList.toggle(CLS, !!enabled && !backgroundIsDark());
+    root.classList.toggle(CLS, !!enabled && !hasVideo() && !backgroundIsDark());
   }
   window.__icharustApplyDark = apply;
   apply(ENABLED);
   document.addEventListener('DOMContentLoaded', function () { apply(window.__icharustForceDark); });
   window.addEventListener('load', function () { apply(window.__icharustForceDark); });
+  // Video sering ditambahkan setelah load (SPA seperti YouTube) atau baru
+  // diputar setelah interaksi: evaluasi ulang saat elemen media berubah.
+  ['play', 'playing', 'loadeddata', 'ended', 'emptied'].forEach(function (ev) {
+    document.addEventListener(ev, function () { apply(window.__icharustForceDark); }, true);
+  });
   setTimeout(function () { apply(window.__icharustForceDark); }, 600);
   setTimeout(function () { apply(window.__icharustForceDark); }, 1800);
 })();"#;
@@ -1400,6 +1413,17 @@ impl Browser {
             s.set_enable_html5_local_storage(true);
             s.set_enable_site_specific_quirks(true);
             s.set_enable_back_forward_navigation_gestures(false);
+            // "On demand": compositing hanya aktif saat halaman membutuhkannya
+            // (video, animasi, transform) sehingga halaman biasa tetap hemat
+            // RAM, tetapi video tidak dipaksa digambar di CPU. Mode hemat RAM
+            // ekstrem (opt-in) memakai Never seperti sebelumnya.
+            s.set_hardware_acceleration_policy(
+                if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_some() {
+                    HardwareAccelerationPolicy::Never
+                } else {
+                    HardwareAccelerationPolicy::OnDemand
+                },
+            );
         }
         view.set_hexpand(true);
         view.set_vexpand(true);

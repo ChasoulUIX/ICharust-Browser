@@ -18,7 +18,8 @@ fn print_help() {
          Variabel lingkungan:\n  \
            ICHARUST_DATA_DIR   Direktori data (bookmark, riwayat, filter)\n  \
            ICHARUST_CACHE_DIR  Direktori cache WebKit\n  \
-           ICHARUST_DEBUG=1    Log IPC chrome dan pesan konsol halaman\n\n\
+           ICHARUST_DEBUG=1    Log IPC chrome dan pesan konsol halaman\n  \
+           ICHARUST_LOW_RAM=1  Mode hemat RAM ekstrem (compositing/DMABUF mati;\n                               CPU video lebih tinggi)\n\n\
          Pintasan: Ctrl+T/W/L/R/F/D/H/J, Ctrl+Shift+T/N/O, Ctrl+Tab, Ctrl+1..9,\n\
          Ctrl++/-/0 (zoom), F11 (layar penuh), F12 (inspektur), Alt+F8 (ubah ukuran jendela).",
         config::APP_VERSION
@@ -32,16 +33,26 @@ fn main() {
         if std::env::var_os("GDK_BACKEND").is_none() {
             std::env::set_var("GDK_BACKEND", "x11");
         }
-        // Mode hemat RAM: batasi arena allocator & matikan compositing/DMABUF
-        // yang menggandakan pemakaian RSS + GPU VRAM per WebKitWebProcess.
+        // Batasi arena allocator glibc: murah di CPU dan menghemat RSS.
         if std::env::var_os("MALLOC_ARENA_MAX").is_none() {
             std::env::set_var("MALLOC_ARENA_MAX", "2");
         }
-        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-        }
-        if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
-            std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+        // Mode hemat RAM ekstrem bersifat opt-in (ICHARUST_LOW_RAM=1).
+        // Mematikan compositing/DMABUF memaksa video (YouTube dll.) didekode
+        // dan digambar di CPU sehingga pemakaian CPU melonjak. Default:
+        // biarkan WebKit memakai compositing "on demand" — GPU hanya aktif
+        // saat halaman benar-benar butuh (video/animasi), sedangkan halaman
+        // biasa tetap tidak dikomposit sehingga RAM tetap rendah.
+        let low_ram = std::env::var("ICHARUST_LOW_RAM")
+            .map(|v| matches!(v.as_str(), "1" | "true" | "yes" | "on"))
+            .unwrap_or(false);
+        if low_ram {
+            if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+                std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+            }
+            if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
+                std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+            }
         }
     }
 

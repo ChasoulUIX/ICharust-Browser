@@ -29,7 +29,7 @@ Dibangun dengan **Rust + GTK3 + WebKitGTK 4.1**, antarmuka gelap modern, dan **I
 **Rahasia efisiensinya:**
 - **Chrome GTK3 native, bukan web app.** Tab strip, omnibox, menu, dan popover dirender langsung oleh GTK, bukan oleh satu lagi WebView seperti pada browser berbasis Chromium. Seluruh aset UI dan font tertanam di binary (~5,5 MB setelah *strip*).
 - **Satu proses WebKit untuk konten tab.** Tidak ada renderer terpisah per tab yang terus bertambah saat membuka banyak halaman.
-- **Manajemen memori ketat.** `CacheModel::DocumentViewer`, *page cache* dimatikan, tab latar belakang dibekukan setelah 3 menit, arena allocator dibatasi, serta compositing/DMABUF yang berlebih dimatikan untuk menghemat RAM dan VRAM.
+- **Manajemen memori ketat.** `CacheModel::DocumentViewer`, *page cache* dimatikan, tab latar belakang dibekukan setelah 3 menit, arena allocator dibatasi, dan compositing dibiarkan *on-demand* agar GPU hanya aktif saat perlu. Mode hemat RAM ekstrem (mematikan compositing/DMABUF) tersedia lewat `ICHARUST_LOW_RAM=1`.
 - **ICharust Shield di level WebKit.** Pemblokiran iklan & tracker berjalan sebagai filter native, tanpa proses ekstensi JavaScript tambahan seperti uBlock Origin.
 - **Bebas layanan berat.** Tidak ada telemetry, sinkronisasi akun, asisten AI, atau proses latar belakang yang diam-diam mengisi RAM.
 
@@ -108,6 +108,8 @@ Variabel lingkungan:
   ICHARUST_DATA_DIR   Direktori data (bookmark, riwayat, filter)
   ICHARUST_CACHE_DIR  Direktori cache WebKit
   ICHARUST_DEBUG=1    Log IPC chrome dan pesan konsol halaman
+  ICHARUST_LOW_RAM=1  Mode hemat RAM ekstrem (compositing/DMABUF mati;
+                      CPU video lebih tinggi)
 ```
 
 ### Pintasan Keyboard
