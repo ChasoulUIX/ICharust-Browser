@@ -1,5 +1,5 @@
-//! Inti aplikasi ICharust Browser: jendela GTK3 frameless, chrome WebKit transparan
-//! di overlay, tab-tab WebKitGTK, adblock native, serta jembatan IPC chrome ↔ Rust.
+//! Inti aplikasi ICharust Browser: jendela GTK3 frameless dengan chrome native GTK3
+//! (hemat RAM, hanya 1 proses WebKit untuk konten tab) serta adblock native.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -19,7 +19,7 @@ use webkit2gtk::{
     NavigationPolicyDecisionExt, NetworkError,
     PermissionRequestExt, PolicyDecision, PolicyDecisionExt, PolicyDecisionType, PolicyError,
     ResponsePolicyDecision, ResponsePolicyDecisionExt, SettingsExt, URIRequestExt, URIResponseExt,
-    URISchemeRequestExt, UserContentManagerExt, WebContextExt, WebInspectorExt, WebViewExt,
+    URISchemeRequestExt, WebContextExt, WebInspectorExt, WebViewExt,
     WebViewExtManual,
 };
 
@@ -27,6 +27,7 @@ use crate::adblock::{
     self, FilterMeta, FilterStore, UserContentFilter, LIST_BUILTIN, LIST_EASYLIST,
     LIST_EASYPRIVACY,
 };
+use crate::chrome_gtk::{ChromeAction, NativeChrome, ShieldView, TabView};
 use crate::config::{
     self, Bookmark, DownloadEntry, HistoryEntry, Session, Settings, Storage, APP_VERSION,
 };
@@ -34,6 +35,10 @@ use crate::ui;
 
 /// Tinggi chrome normal (titlebar 42 + toolbar 62).
 const CHROME_HEIGHT: i32 = 104;
+/// Waktu diam sebelum tab latar belakang dibekukan untuk menghemat RAM.
+const TAB_DISCARD_AFTER: Duration = Duration::from_secs(180);
+/// Batas maksimum entri riwayat di memori & disk.
+const MAX_HISTORY_ENTRIES: usize = 1000;
 const ZOOM_STEPS: [f64; 13] = [
     0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0,
 ];
@@ -71,16 +76,18 @@ struct Tab {
     error: bool,
     find_count: u32,
     find_current: u32,
+    loaded: bool,
+    last_active: Instant,
 }
 
 struct Browser {
     window: gtk::Window,
     overlay: gtk::Overlay,
     content_box: gtk::Box,
-    chrome: webkit2gtk::WebView,
+    chrome: Rc<NativeChrome>,
     chrome_ready: bool,
     normal_ctx: webkit2gtk::WebContext,
-    private_ctx: webkit2gtk::WebContext,
+    private_ctx: Option<webkit2gtk::WebContext>,
     storage: Storage,
     settings: Settings,
     theme: String,
@@ -219,7 +226,7 @@ fn favicon_data_url(view: &webkit2gtk::WebView) -> Option<String> {
             cairo::ffi::cairo_image_surface_get_height(raw),
         )
     };
-    if w <= 0 || h <= 0 || w > 256 || h > 256 {
+    if w <= 0 || h <= 0 || w > 128 || h > 128 {
         return None;
     }
     let mut img = cairo::ImageSurface::create(cairo::Format::ARgb32, w, h).ok()?;
@@ -335,12 +342,11 @@ pub fn run(options: LaunchOptions) {
         .base_cache_directory(cache_dir.to_string_lossy().into_owned())
         .build();
     let normal_ctx = webkit2gtk::WebContext::with_website_data_manager(&dm);
-    normal_ctx.set_cache_model(webkit2gtk::CacheModel::WebBrowser);
+    normal_ctx.set_cache_model(webkit2gtk::CacheModel::DocumentViewer);
     let fav_dir = storage.cache_dir.join("favicons");
     let _ = std::fs::create_dir_all(&fav_dir);
     let fav_str = fav_dir.to_string_lossy().into_owned();
     normal_ctx.set_favicon_database_directory(Some(&fav_str));
-    let private_ctx = webkit2gtk::WebContext::new_ephemeral();
 
     // Identitas aplikasi & jendela frameless + visual RGBA agar chrome transparan di atas konten.
     glib::set_prgname(Some("icharust"));
@@ -369,6 +375,10 @@ pub fn run(options: LaunchOptions) {
         }
     }
 
+    let root_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    root_box.set_hexpand(true);
+    root_box.set_vexpand(true);
+
     let overlay = gtk::Overlay::new();
     overlay.set_hexpand(true);
     overlay.set_vexpand(true);
@@ -376,32 +386,18 @@ pub fn run(options: LaunchOptions) {
     let content_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
     content_box.set_hexpand(true);
     content_box.set_vexpand(true);
-    content_box.set_margin_top(CHROME_HEIGHT);
-    overlay.add(&content_box);
 
-    let chrome_mgr = webkit2gtk::UserContentManager::new();
-    let chrome = webkit2gtk::WebView::new_with_context_and_user_content_manager(
-        &normal_ctx, &chrome_mgr,
-    );
-    chrome.set_background_color(&gdk::RGBA::new(0.0, 0.0, 0.0, 0.0));
-    chrome.set_halign(gtk::Align::Fill);
-    chrome.set_valign(gtk::Align::Start);
-    chrome.set_hexpand(true);
-    chrome.set_size_request(-1, CHROME_HEIGHT);
-    if let Some(s) = WebViewExt::settings(&chrome) {
-        s.set_enable_developer_extras(true);
-        s.set_enable_write_console_messages_to_stdout(debug);
-        s.set_enable_smooth_scrolling(true);
-        s.set_enable_back_forward_navigation_gestures(false);
-        s.set_javascript_can_access_clipboard(false);
-        s.set_enable_html5_local_storage(true);
-        s.set_enable_page_cache(false);
-        s.set_enable_webgl(false);
-    }
-    overlay.add_overlay(&chrome);
+    let weak_slot: Rc<RefCell<Weak<RefCell<Browser>>>> = Rc::new(RefCell::new(Weak::new()));
+    let emit_weak = weak_slot.clone();
+    let chrome = NativeChrome::new(Rc::new(move |action: ChromeAction| {
+        let weak = emit_weak.borrow().clone();
+        with_browser(&weak, |b| b.handle_chrome_action(action));
+    }));
+
+    root_box.pack_start(&chrome.root, false, false, 0);
+    root_box.pack_start(&content_box, true, true, 0);
+    overlay.add(&root_box);
     window.add(&overlay);
-
-    chrome_mgr.register_script_message_handler("icharust");
 
     let browser = Rc::new(RefCell::new(Browser::new(
         storage,
@@ -411,61 +407,23 @@ pub fn run(options: LaunchOptions) {
         content_box,
         chrome.clone(),
         normal_ctx.clone(),
-        private_ctx.clone(),
         fetch_tx,
         debug,
     )));
     let weak = Rc::downgrade(&browser);
+    *weak_slot.borrow_mut() = weak.clone();
     browser.borrow_mut().weak_self = weak.clone();
 
-    // IPC chrome → native.
+    // Skema kustom + sinyal unduhan untuk konteks normal.
+    // Konteks privat dibuat secara lazy saat tab privat pertama dibuka.
     {
         let w = weak.clone();
-        chrome_mgr.connect_script_message_received(Some("icharust"), move |_mgr, res| {
-            let Some(val) = res.js_value() else { return };
-            let s = val.to_str().to_string();
-            if s.is_empty() { return; }
-            let Ok(msg) = serde_json::from_str::<Value>(&s) else { return };
-            if msg.get("type").and_then(Value::as_str) == Some("log") {
-                eprintln!(
-                    "[chrome:{}] {}",
-                    msg.get("level").and_then(Value::as_str).unwrap_or("log"),
-                    msg.get("msg").and_then(Value::as_str).unwrap_or("")
-                );
-                return;
-            }
-            with_browser(&w, |b| {
-                if b.debug {
-                    eprintln!("[ipc] {s}");
-                }
-                b.handle_ipc(msg);
-            });
-        });
-    }
-
-    // Skema kustom + sinyal unduhan untuk kedua konteks (normal & privat).
-    for ctx in [&normal_ctx, &private_ctx] {
+        normal_ctx.register_uri_scheme("icharust", move |req| scheme_request(req, &w));
         let w = weak.clone();
-        ctx.register_uri_scheme("icharust", move |req| scheme_request(req, &w));
-        let w = weak.clone();
-        ctx.connect_download_started(move |_ctx, dl| download_started(dl, &w));
-    }
-
-    // Chrome selesai dimuat → kirim init.
-    {
-        let w = weak.clone();
-        chrome.connect_load_changed(move |_v, ev| {
-            if ev == LoadEvent::Finished {
-                with_browser(&w, |b| b.on_chrome_ready());
-            }
-        });
+        normal_ctx.connect_download_started(move |_ctx, dl| download_started(dl, &w));
     }
 
     // Event keyboard & jendela.
-    {
-        let w = weak.clone();
-        chrome.connect_key_press_event(move |_v, ev| shortcut(&w, KeySource::Chrome, ev));
-    }
     {
         let w = weak.clone();
         window.connect_key_press_event(move |_v, ev| shortcut(&w, KeySource::Window, ev));
@@ -519,14 +477,24 @@ pub fn run(options: LaunchOptions) {
         });
     }
 
+    // Bebaskan RAM dari tab latar belakang yang lama tidak dipakai.
+    {
+        let w = weak.clone();
+        glib::timeout_add_local(Duration::from_secs(30), move || {
+            with_browser(&w, |b| b.discard_idle_tabs());
+            glib::ControlFlow::Continue
+        });
+    }
+
     if debug {
         spawn_debug_console(weak.clone());
     }
-    chrome.load_html(&ui::chrome_html(), Some("icharust://chrome/"));
+    chrome.set_theme(&browser.borrow().theme, &browser.borrow().settings.theme);
     window.show_all();
     window.present();
     {
         let mut b = browser.borrow_mut();
+        b.chrome_ready = true;
         b.initialize(&options);
     }
     gtk::main();
@@ -560,9 +528,8 @@ impl Browser {
         window: gtk::Window,
         overlay: gtk::Overlay,
         content_box: gtk::Box,
-        chrome: webkit2gtk::WebView,
+        chrome: Rc<NativeChrome>,
         normal_ctx: webkit2gtk::WebContext,
-        private_ctx: webkit2gtk::WebContext,
         fetch_tx: mpsc::Sender<FilterEvent>,
         debug: bool,
     ) -> Self {
@@ -590,7 +557,7 @@ impl Browser {
             chrome,
             chrome_ready: false,
             normal_ctx,
-            private_ctx,
+            private_ctx: None,
             storage,
             settings,
             theme,
@@ -656,7 +623,7 @@ impl Browser {
 
         let mut ids = Vec::new();
         for (url, private) in &plan {
-            if let Some(id) = self.create_tab(url, *private, false, false) {
+            if let Some(id) = self.create_tab_opts(url, *private, false, false, false) {
                 ids.push(id);
             }
         }
@@ -764,40 +731,263 @@ impl Browser {
         })
     }
 
-    // --- Pengiriman event ke chrome -------------------------------------
+    // --- Pengiriman event ke chrome native GTK3 -------------------------
 
-    fn send(&self, value: Value) {
-        if !self.chrome_ready {
-            return;
+    fn send(&self, _value: Value) {}
+
+    fn send_command(&mut self, name: &str) {
+        match name {
+            "focusOmnibox" => {
+                self.input_focused = true;
+                self.chrome.focus_omnibox();
+            }
+            "openFind" => {
+                self.chrome.open_find();
+            }
+            "escape" => {
+                if self.find_open {
+                    self.chrome.close_find();
+                }
+            }
+            _ => {}
         }
-        let js = format!(
-            "window.ICHarust && window.ICHarust.dispatch({});",
-            serde_json::to_string(&value).unwrap_or_else(|_| "null".to_string())
-        );
-        self.chrome
-            .evaluate_javascript(&js, None, None, None::<&gio::Cancellable>, |_| {});
     }
 
-    fn send_command(&self, name: &str) {
-        self.send(json!({ "type": "command", "name": name }));
+    fn send_command_section(&mut self, _name: &str, section: &str) {
+        self.open_native_modal(section);
     }
 
-    fn send_command_section(&self, name: &str, section: &str) {
-        self.send(json!({ "type": "command", "name": name, "section": section }));
-    }
-
-    fn toast(&self, kind: &str, text: &str) {
-        self.send(json!({ "type": "toast", "kind": kind, "text": text }));
+    fn toast(&self, _kind: &str, text: &str) {
+        self.chrome.show_toast(text);
     }
 
     fn sync(&self) {
-        self.send(json!({
-            "type": "sync",
-            "tabs": self.tabs_json(),
-            "activeId": self.active,
-            "window": self.window_json(),
-            "viewport": { "w": self.viewport.0, "h": self.viewport.1 },
-        }));
+        let tabs: Vec<TabView> = self
+            .tabs
+            .iter()
+            .map(|t| TabView {
+                id: t.id,
+                title: t.title.clone(),
+                url: t.url.clone(),
+                loading: t.loading,
+                private: t.private,
+                can_back: t.view.can_go_back(),
+                can_forward: t.view.can_go_forward(),
+                zoom: t.zoom,
+                error: t.error,
+            })
+            .collect();
+        let active_url = self.active_tab().map(|t| t.url.as_str()).unwrap_or("");
+        let bookmarked = !active_url.is_empty() && self.bookmarks.iter().any(|b| b.url == active_url);
+        let shield = ShieldView {
+            enabled: self.settings.adblock_enabled,
+            easylist: self.settings.adblock_easylist,
+            easyprivacy: self.settings.adblock_easyprivacy,
+            total_rules: self.total_active_rules(),
+            updating: self.filter_updating,
+            last_error: self.filter_last_error.clone(),
+        };
+        let (fc, ft) = self
+            .active_tab()
+            .map(|t| (t.find_current, t.find_count))
+            .unwrap_or((0, 0));
+        self.chrome.sync_state(
+            &tabs,
+            self.active,
+            bookmarked,
+            &shield,
+            self.find_open,
+            fc,
+            ft,
+            self.input_focused,
+        );
+    }
+
+    fn handle_chrome_action(&mut self, action: ChromeAction) {
+        match action {
+            ChromeAction::Navigate(raw) => {
+                self.navigate_active(&raw);
+                self.focus_content();
+            }
+            ChromeAction::NewTab { private } => {
+                self.create_tab(config::NEWTAB_URL, private, true, !private);
+                self.chrome.focus_omnibox();
+            }
+            ChromeAction::ActivateTab(id) => self.activate_tab(id, true, true),
+            ChromeAction::CloseTab(id) => self.close_tab(id),
+            ChromeAction::Back => self.go_back_active(),
+            ChromeAction::Forward => self.go_forward_active(),
+            ChromeAction::Reload { hard } => self.reload_active(hard),
+            ChromeAction::Home => self.navigate_home(),
+            ChromeAction::ToggleBookmark => self.toggle_bookmark(),
+            ChromeAction::Zoom(dir) => self.zoom_active(&dir),
+            ChromeAction::ToggleFullscreen => self.toggle_fullscreen(),
+            ChromeAction::ToggleDevtools => self.toggle_devtools(),
+            ChromeAction::WindowAction(act) => self.window_action(&act),
+            ChromeAction::BeginMove(btn, xr, yr, time) => {
+                self.window.begin_move_drag(btn as i32, xr as i32, yr as i32, time);
+            }
+            ChromeAction::FindSet(txt) => self.find_set(&txt),
+            ChromeAction::FindNext(fwd) => self.find_next(fwd),
+            ChromeAction::FindClose => {
+                self.find_close();
+                self.chrome.close_find();
+            }
+            ChromeAction::FindOpen => {
+                self.find_open = true;
+                self.chrome.open_find();
+            }
+            ChromeAction::SetTheme(val) => {
+                self.apply_settings_patch(&json!({ "theme": val }));
+                self.chrome.set_theme(&self.theme, &self.settings.theme);
+            }
+            ChromeAction::ToggleAdblock(en) => {
+                self.apply_settings_patch(&json!({ "adblock_enabled": en }));
+            }
+            ChromeAction::ToggleList(list, en) => {
+                self.toggle_list(&list, en);
+            }
+            ChromeAction::UpdateFilters => self.update_all_filters(),
+            ChromeAction::OpenModal(section) => self.open_native_modal(&section),
+            ChromeAction::OmniboxFocus(focused) => {
+                self.input_focused = focused;
+            }
+            ChromeAction::Quit => self.quit(),
+        }
+    }
+
+    fn open_native_modal(&mut self, section: &str) {
+        let dialog = gtk::Dialog::with_buttons(
+            Some(match section {
+                "bookmarks" => "Bookmark — ICharust",
+                "history" => "Riwayat — ICharust",
+                "downloads" => "Unduhan — ICharust",
+                _ => "Pengaturan — ICharust",
+            }),
+            Some(&self.window),
+            gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
+            &[("Tutup", gtk::ResponseType::Close)],
+        );
+        dialog.set_default_size(520, 420);
+        let area = dialog.content_area();
+        area.set_margin_top(12);
+        area.set_margin_bottom(12);
+        area.set_margin_start(14);
+        area.set_margin_end(14);
+        area.set_spacing(8);
+
+        let w = self.weak_self.clone();
+        match section {
+            "bookmarks" => {
+                let scroll = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
+                scroll.set_vexpand(true);
+                let list = gtk::Box::new(gtk::Orientation::Vertical, 4);
+                if self.bookmarks.is_empty() {
+                    list.pack_start(&gtk::Label::new(Some("Belum ada bookmark.")), false, false, 8);
+                } else {
+                    for bm in &self.bookmarks {
+                        let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                        let open = gtk::Button::with_label(&format!("{}  —  {}", bm.title, bm.url));
+                        open.set_relief(gtk::ReliefStyle::None);
+                        let url = bm.url.clone();
+                        let w2 = w.clone();
+                        let d2 = dialog.clone();
+                        open.connect_clicked(move |_| {
+                            with_browser(&w2, |b| b.navigate_active(&url));
+                            d2.close();
+                        });
+                        row.pack_start(&open, true, true, 0);
+                        list.pack_start(&row, false, false, 0);
+                    }
+                }
+                scroll.add(&list);
+                area.pack_start(&scroll, true, true, 0);
+            }
+            "history" => {
+                let scroll = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
+                scroll.set_vexpand(true);
+                let list = gtk::Box::new(gtk::Orientation::Vertical, 4);
+                if self.history.is_empty() {
+                    list.pack_start(&gtk::Label::new(Some("Riwayat kosong.")), false, false, 8);
+                } else {
+                    for h in self.history.iter().take(100) {
+                        let lbl = if h.title.trim().is_empty() { &h.url } else { &h.title };
+                        let open = gtk::Button::with_label(&format!("{lbl}  —  {}", h.url));
+                        open.set_relief(gtk::ReliefStyle::None);
+                        let url = h.url.clone();
+                        let w2 = w.clone();
+                        let d2 = dialog.clone();
+                        open.connect_clicked(move |_| {
+                            with_browser(&w2, |b| b.navigate_active(&url));
+                            d2.close();
+                        });
+                        list.pack_start(&open, false, false, 0);
+                    }
+                }
+                scroll.add(&list);
+                area.pack_start(&scroll, true, true, 0);
+            }
+            "downloads" => {
+                let scroll = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
+                scroll.set_vexpand(true);
+                let list = gtk::Box::new(gtk::Orientation::Vertical, 4);
+                if self.downloads.is_empty() {
+                    list.pack_start(&gtk::Label::new(Some("Belum ada unduhan.")), false, false, 8);
+                } else {
+                    for dl in &self.downloads {
+                        let txt = format!("{} ({} — {}%)", dl.filename, dl.status, (dl.progress * 100.0).round() as i32);
+                        let l = gtk::Label::new(Some(&txt));
+                        l.set_xalign(0.0);
+                        list.pack_start(&l, false, false, 2);
+                    }
+                }
+                scroll.add(&list);
+                area.pack_start(&scroll, true, true, 0);
+            }
+            _ => {
+                let restore = gtk::CheckButton::with_label("Pulihkan sesi tab saat dibuka");
+                restore.set_active(self.settings.restore_session);
+                let w2 = w.clone();
+                restore.connect_toggled(move |b| {
+                    let en = b.is_active();
+                    with_browser(&w2, |br| br.apply_settings_patch(&json!({ "restore_session": en })));
+                });
+                area.pack_start(&restore, false, false, 0);
+
+                let home_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                home_row.pack_start(&gtk::Label::new(Some("Beranda:")), false, false, 0);
+                let home_entry = gtk::Entry::new();
+                home_entry.set_text(&self.settings.homepage);
+                home_entry.set_hexpand(true);
+                let w2 = w.clone();
+                home_entry.connect_activate(move |e| {
+                    let val = e.text().to_string();
+                    with_browser(&w2, |br| br.apply_settings_patch(&json!({ "homepage": val })));
+                });
+                home_row.pack_start(&home_entry, true, true, 0);
+                area.pack_start(&home_row, false, false, 0);
+
+                let eng_row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+                eng_row.pack_start(&gtk::Label::new(Some("Mesin pencari:")), false, false, 0);
+                let combo = gtk::ComboBoxText::new();
+                for eng in config::ENGINES {
+                    combo.append(Some(eng.id), eng.name);
+                }
+                combo.set_active_id(Some(&self.settings.search_engine));
+                let w2 = w.clone();
+                combo.connect_changed(move |c| {
+                    if let Some(id) = c.active_id() {
+                        let id = id.to_string();
+                        with_browser(&w2, |br| br.apply_settings_patch(&json!({ "search_engine": id })));
+                    }
+                });
+                eng_row.pack_start(&combo, true, true, 0);
+                area.pack_start(&eng_row, false, false, 0);
+            }
+        }
+
+        dialog.connect_response(|d, _| d.close());
+        dialog.show_all();
     }
 
     fn emit_init(&self) {
@@ -823,6 +1013,7 @@ impl Browser {
     }
 
     fn emit_settings(&self) {
+        self.chrome.set_theme(&self.theme, &self.settings.theme);
         self.send(json!({
             "type": "settings",
             "settings": &self.settings,
@@ -980,10 +1171,35 @@ impl Browser {
         foreground: bool,
         persist: bool,
     ) -> Option<u64> {
+        self.create_tab_opts(url, private, foreground, persist, true)
+    }
+
+    fn ensure_private_ctx(&mut self) -> webkit2gtk::WebContext {
+        if let Some(ctx) = &self.private_ctx {
+            return ctx.clone();
+        }
+        let ctx = webkit2gtk::WebContext::new_ephemeral();
+        ctx.set_cache_model(webkit2gtk::CacheModel::DocumentViewer);
+        let w = self.weak_self.clone();
+        ctx.register_uri_scheme("icharust", move |req| scheme_request(req, &w));
+        let w = self.weak_self.clone();
+        ctx.connect_download_started(move |_ctx, dl| download_started(dl, &w));
+        self.private_ctx = Some(ctx.clone());
+        ctx
+    }
+
+    fn create_tab_opts(
+        &mut self,
+        url: &str,
+        private: bool,
+        foreground: bool,
+        persist: bool,
+        load_now: bool,
+    ) -> Option<u64> {
         let id = self.next_tab_id;
         self.next_tab_id += 1;
         let ctx = if private {
-            self.private_ctx.clone()
+            self.ensure_private_ctx()
         } else {
             self.normal_ctx.clone()
         };
@@ -997,14 +1213,14 @@ impl Browser {
             s.set_enable_webrtc(false);
             s.set_enable_media_stream(false);
             s.set_javascript_can_access_clipboard(false);
-            s.set_enable_page_cache(true);
+            s.set_enable_page_cache(false);
             s.set_enable_webgl(true);
             s.set_enable_fullscreen(true);
             s.set_allow_modal_dialogs(false);
             s.set_enable_dns_prefetching(false);
             s.set_enable_html5_local_storage(true);
             s.set_enable_site_specific_quirks(true);
-            s.set_enable_back_forward_navigation_gestures(true);
+            s.set_enable_back_forward_navigation_gestures(false);
         }
         view.set_hexpand(true);
         view.set_vexpand(true);
@@ -1025,6 +1241,7 @@ impl Browser {
         } else {
             config::pretty_host(&target)
         };
+        let should_load = load_now || foreground;
         let tab = Tab {
             id,
             view: view.clone(),
@@ -1033,12 +1250,14 @@ impl Browser {
             url: target.clone(),
             title,
             favicon: None,
-            loading: true,
+            loading: should_load,
             progress: 0.0,
             zoom: 1.0,
             error: false,
             find_count: 0,
             find_current: 0,
+            loaded: should_load,
+            last_active: Instant::now(),
         };
         self.tabs.push(tab);
         self.content_box.pack_start(&view, true, true, 0);
@@ -1048,7 +1267,9 @@ impl Browser {
         if foreground {
             self.activate_tab(id, true, persist);
         }
-        view.load_uri(&target);
+        if should_load && !foreground {
+            view.load_uri(&target);
+        }
         self.sync();
         Some(id)
     }
@@ -1057,10 +1278,31 @@ impl Browser {
         if self.tab(id).is_none() {
             return;
         }
-        let changed = self.active != id;
+        let prev = self.active;
+        let changed = prev != id;
+        let now = Instant::now();
+        if changed && prev != 0 {
+            if let Some(prev_tab) = self.tab_mut(prev) {
+                prev_tab.last_active = now;
+            }
+        }
         self.active = id;
-        for tab in &self.tabs {
-            tab.view.set_visible(tab.id == id);
+        let mut load_url: Option<(webkit2gtk::WebView, String)> = None;
+        for tab in &mut self.tabs {
+            let is_active = tab.id == id;
+            tab.view.set_visible(is_active);
+            if is_active {
+                tab.last_active = now;
+                if !tab.loaded {
+                    tab.loaded = true;
+                    tab.loading = true;
+                    tab.progress = 0.0;
+                    load_url = Some((tab.view.clone(), tab.url.clone()));
+                }
+            }
+        }
+        if let Some((view, url)) = load_url {
+            view.load_uri(&url);
         }
         if changed {
             self.input_focused = false;
@@ -1077,6 +1319,32 @@ impl Browser {
         self.sync();
     }
 
+    fn discard_idle_tabs(&mut self) {
+        let active = self.active;
+        let mut discarded = false;
+        for tab in &mut self.tabs {
+            if tab.id == active
+                || !tab.loaded
+                || tab.loading
+                || tab.private
+                || config::is_newtab_url(&tab.url)
+                || tab.last_active.elapsed() < TAB_DISCARD_AFTER
+            {
+                continue;
+            }
+            tab.loaded = false;
+            tab.loading = false;
+            tab.progress = 0.0;
+            tab.view.stop_loading();
+            tab.view.load_uri("about:blank");
+            tab.view.terminate_web_process();
+            discarded = true;
+        }
+        if discarded {
+            self.sync();
+        }
+    }
+
     fn close_tab(&mut self, id: u64) {
         let Some(idx) = self.tabs.iter().position(|t| t.id == id) else {
             return;
@@ -1084,6 +1352,7 @@ impl Browser {
         let tab = self.tabs.remove(idx);
         self.content_box.remove(&tab.view);
         tab.view.stop_loading();
+        tab.view.terminate_web_process();
         drop(tab);
 
         if self.active == id {
@@ -1439,8 +1708,8 @@ impl Browser {
                     visit_count: 1,
                 },
             );
-            if self.history.len() > 5000 {
-                self.history.truncate(5000);
+            if self.history.len() > MAX_HISTORY_ENTRIES {
+                self.history.truncate(MAX_HISTORY_ENTRIES);
             }
         }
         self.save_history();
@@ -1524,7 +1793,7 @@ impl Browser {
             let Some(tab) = self.tab_mut(id) else {
                 return;
             };
-            if tab.error || tab.url == uri {
+            if !tab.loaded || tab.error || tab.url == uri {
                 return;
             }
             tab.url = uri;
@@ -1547,7 +1816,7 @@ impl Browser {
             let Some(tab) = self.tab_mut(id) else {
                 return;
             };
-            if tab.error || config::is_newtab_url(&tab.url) || tab.title == title {
+            if !tab.loaded || tab.error || config::is_newtab_url(&tab.url) || tab.title == title {
                 return;
             }
             tab.title = title;
@@ -1560,7 +1829,7 @@ impl Browser {
 
     fn on_favicon_changed(&mut self, id: u64, v: &webkit2gtk::WebView) {
         let Some(tab) = self.tab(id) else { return };
-        if tab.error || config::is_newtab_url(&tab.url) {
+        if !tab.loaded || tab.error || config::is_newtab_url(&tab.url) {
             return;
         }
         let fav = favicon_data_url(v);
@@ -1588,7 +1857,7 @@ impl Browser {
             let Some(tab) = self.tab_mut(id) else {
                 return;
             };
-            if tab.error {
+            if !tab.loaded || tab.error {
                 return;
             }
             tab.progress = p;
@@ -1607,7 +1876,7 @@ impl Browser {
             let Some(tab) = self.tab_mut(id) else {
                 return;
             };
-            if tab.error || uri.starts_with("icharust://error") {
+            if !tab.loaded || tab.error || uri.starts_with("icharust://error") {
                 return;
             }
             if tab.loading != loading {
@@ -2374,6 +2643,8 @@ impl Browser {
             let Some(tab) = self.active_tab_mut() else {
                 return;
             };
+            tab.loaded = true;
+            tab.last_active = Instant::now();
             tab.error = false;
             tab.url = target.clone();
             tab.loading = true;
@@ -2690,39 +2961,14 @@ impl Browser {
 // ---------------------------------------------------------------------------
 
 impl Browser {
-    fn on_chrome_ready(&mut self) {
-        self.chrome_ready = true;
-        self.chrome.set_size_request(-1, self.overlay_height);
-        self.emit_init();
-    }
-
     fn on_overlay_resize(&mut self, w: i32, h: i32) {
         if w <= 0 || h <= 0 || self.viewport == (w, h) {
             return;
         }
         self.viewport = (w, h);
-        if !self.fullscreen && self.overlay_height > h {
-            self.overlay_height = h;
-            self.chrome.set_size_request(-1, h);
-        }
-        if self.chrome_ready {
-            self.send(json!({ "type": "windowResize", "w": w, "h": h }));
-        }
     }
 
-    fn set_overlay_height(&mut self, requested: i32) {
-        if self.fullscreen {
-            self.overlay_height = 0;
-            self.chrome.set_size_request(-1, 0);
-            return;
-        }
-        let max_h = self.viewport.1.max(CHROME_HEIGHT);
-        let h = requested.clamp(CHROME_HEIGHT, max_h);
-        if h != self.overlay_height {
-            self.overlay_height = h;
-            self.chrome.set_size_request(-1, h);
-        }
-    }
+    fn set_overlay_height(&mut self, _requested: i32) {}
 
     fn update_window_state(&mut self, fullscreen: bool, maximized: bool) {
         let fs_changed = self.fullscreen != fullscreen;
@@ -2730,18 +2976,13 @@ impl Browser {
         self.fullscreen = fullscreen;
         self.maximized = maximized;
         if fs_changed {
+            self.chrome.set_visible(!fullscreen);
             if fullscreen {
-                self.chrome.set_visible(false);
-                self.chrome.set_size_request(-1, 0);
-                self.content_box.set_margin_top(0);
-                self.overlay_height = 0;
                 self.input_focused = false;
-            } else {
-                self.chrome.set_visible(true);
-                self.content_box.set_margin_top(CHROME_HEIGHT);
-                self.overlay_height = CHROME_HEIGHT;
-                self.chrome.set_size_request(-1, CHROME_HEIGHT);
             }
+        }
+        if max_changed {
+            self.chrome.set_maximized(maximized);
         }
         if fs_changed || max_changed {
             self.emit_window_state();
@@ -3053,7 +3294,7 @@ fn debug_command(weak: &Weak<RefCell<Browser>>, line: &str) {
             };
             with_browser(weak, |b| {
                 let target = if cmd == "eval-chrome" {
-                    Some(b.chrome.clone())
+                    None
                 } else {
                     b.active_tab().map(|t| t.view.clone())
                 };

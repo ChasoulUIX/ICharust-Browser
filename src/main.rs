@@ -2,6 +2,7 @@
 
 mod adblock;
 mod app;
+mod chrome_gtk;
 mod config;
 mod ui;
 
@@ -27,10 +28,20 @@ fn print_help() {
 fn main() {
     // Paksa backend X11 secara default: drag/resize jendela frameless & overlay
     // transparan paling stabil di X11/XWayland. Pengguna tetap bisa menimpanya.
-    if std::env::var_os("GDK_BACKEND").is_none() {
-        // Aman: dipanggil sebelum thread lain dibuat (sebelum gtk::init).
-        unsafe {
+    unsafe {
+        if std::env::var_os("GDK_BACKEND").is_none() {
             std::env::set_var("GDK_BACKEND", "x11");
+        }
+        // Mode hemat RAM: batasi arena allocator & matikan compositing/DMABUF
+        // yang menggandakan pemakaian RSS + GPU VRAM per WebKitWebProcess.
+        if std::env::var_os("MALLOC_ARENA_MAX").is_none() {
+            std::env::set_var("MALLOC_ARENA_MAX", "2");
+        }
+        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
+        if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
+            std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
         }
     }
 

@@ -1,0 +1,18 @@
+{
+  "builtin": {
+    "updated_at": 1798024055,
+    "rules": 168,
+    "version": "0.1.0"
+  },
+  "easylist": {
+    "updated_at": null,
+    "rules": 0,
+    "version": ""
+  },
+  "easyprivacy": {
+    "updated_at": 1798024058,
+    "rules": 56963,
+    "version": "202612231057"
+  },
+  "auto_attempted": true
+}

@@ -1,6 +1,8 @@
 //! Pembangun dokumen HTML untuk chrome browser, halaman tab baru, dan halaman error.
 //! Semua aset (font, CSS, JS) ditanam ke dalam binary lewat `include_str!`/`include_bytes!`.
 
+use std::sync::OnceLock;
+
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64;
 
@@ -19,20 +21,24 @@ fn data_uri(bytes: &[u8], mime: &str) -> String {
     format!("data:{mime};base64,{}", B64.encode(bytes))
 }
 
-fn font_css() -> String {
-    let mut css = String::from(STYLE_CSS);
-    css = css.replace("__FONT_INTER__", &data_uri(FONT_INTER, "font/woff2"));
-    css = css.replace("__FONT_SERIF_ITALIC__", &data_uri(FONT_SERIF_ITALIC, "font/woff2"));
-    css = css.replace("__FONT_SERIF__", &data_uri(FONT_SERIF, "font/woff2"));
-    css = css.replace("__FONT_MONO__", &data_uri(FONT_MONO, "font/woff2"));
-    css
+fn fill_fonts(html: &str) -> String {
+    static URIS: OnceLock<[String; 4]> = OnceLock::new();
+    let [inter, serif_italic, serif, mono] = URIS.get_or_init(|| {
+        [
+            data_uri(FONT_INTER, "font/woff2"),
+            data_uri(FONT_SERIF_ITALIC, "font/woff2"),
+            data_uri(FONT_SERIF, "font/woff2"),
+            data_uri(FONT_MONO, "font/woff2"),
+        ]
+    });
+    html.replace("__FONT_INTER__", inter)
+        .replace("__FONT_SERIF_ITALIC__", serif_italic)
+        .replace("__FONT_SERIF__", serif)
+        .replace("__FONT_MONO__", mono)
 }
 
-fn fill_fonts(html: &str) -> String {
-    html.replace("__FONT_INTER__", &data_uri(FONT_INTER, "font/woff2"))
-        .replace("__FONT_SERIF_ITALIC__", &data_uri(FONT_SERIF_ITALIC, "font/woff2"))
-        .replace("__FONT_SERIF__", &data_uri(FONT_SERIF, "font/woff2"))
-        .replace("__FONT_MONO__", &data_uri(FONT_MONO, "font/woff2"))
+fn font_css() -> String {
+    fill_fonts(STYLE_CSS)
 }
 
 /// Dokumen chrome browser (title bar, tab strip, toolbar, omnibox, popover, modal).
@@ -56,17 +62,19 @@ fn embed_json(value: &serde_json::Value) -> String {
 
 /// Halaman tab baru. `data` berisi: theme, private, engine, bookmarks, historyTop, shield, version.
 pub fn newtab_html(data: &serde_json::Value) -> String {
+    static TEMPLATE: OnceLock<String> = OnceLock::new();
+    let tpl = TEMPLATE.get_or_init(|| fill_fonts(NEWTAB_HTML));
     let theme = if data.get("theme").and_then(|v| v.as_str()) == Some("light") { "light" } else { "dark" };
-    fill_fonts(NEWTAB_HTML)
-        .replace("__THEME__", theme)
+    tpl.replace("__THEME__", theme)
         .replace("/*__DATA__*/null", &embed_json(data))
 }
 
 /// Halaman error muat. `data` berisi: theme, url, code, msg, version.
 pub fn error_html(data: &serde_json::Value) -> String {
+    static TEMPLATE: OnceLock<String> = OnceLock::new();
+    let tpl = TEMPLATE.get_or_init(|| fill_fonts(ERROR_HTML));
     let theme = if data.get("theme").and_then(|v| v.as_str()) == Some("light") { "light" } else { "dark" };
-    fill_fonts(ERROR_HTML)
-        .replace("__THEME__", theme)
+    tpl.replace("__THEME__", theme)
         .replace("/*__DATA__*/null", &embed_json(data))
 }
 

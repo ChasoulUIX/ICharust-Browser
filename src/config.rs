@@ -29,8 +29,11 @@ impl Default for Settings {
             homepage: NEWTAB_URL.to_string(),
             restore_session: true,
             adblock_enabled: true,
-            adblock_easylist: true,
-            adblock_easyprivacy: true,
+            // EasyList & EasyPrivacy dikompilasi menjadi ~37 MB rule store dan
+            // memakai >200 MB RAM di proses utama. Default dimatikan agar RAM
+            // minimal; ICharust Shield Core (bawaan offline, ~54 KB) tetap aktif.
+            adblock_easylist: false,
+            adblock_easyprivacy: false,
         }
     }
 }

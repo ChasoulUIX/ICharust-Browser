@@ -1,0 +1,1114 @@
+//! Chrome UI native berbasis GTK3 untuk ICharust Browser.
+//! Menggantikan WebView chrome agar hanya ada 1 proses WebKit untuk konten tab,
+//! sehingga penggunaan RAM & GPU turun drastis.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use gtk::gdk;
+use gtk::prelude::*;
+
+use crate::config;
+
+/// Aksi yang dikirim dari widget chrome GTK3 ke inti `Browser`.
+#[derive(Clone, Debug)]
+pub enum ChromeAction {
+    Navigate(String),
+    NewTab { private: bool },
+    ActivateTab(u64),
+    CloseTab(u64),
+    Back,
+    Forward,
+    Reload { hard: bool },
+    Home,
+    ToggleBookmark,
+    Zoom(String), // "in" | "out" | "reset"
+    ToggleFullscreen,
+    ToggleDevtools,
+    WindowAction(String), // "minimize" | "maximize" | "close"
+    BeginMove(u32, f64, f64, u32), // button, x_root, y_root, time
+    FindSet(String),
+    FindNext(bool),
+    FindClose,
+    FindOpen,
+    SetTheme(String), // "dark" | "light" | "system"
+    ToggleAdblock(bool),
+    ToggleList(String, bool),
+    UpdateFilters,
+    OpenModal(String), // "bookmarks" | "history" | "downloads" | "settings"
+    OmniboxFocus(bool),
+    Quit,
+}
+
+#[derive(Clone, Debug)]
+pub struct TabView {
+    pub id: u64,
+    pub title: String,
+    pub url: String,
+    pub loading: bool,
+    pub private: bool,
+    pub can_back: bool,
+    pub can_forward: bool,
+    pub zoom: f64,
+    pub error: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct ShieldView {
+    pub enabled: bool,
+    pub easylist: bool,
+    pub easyprivacy: bool,
+    pub total_rules: u64,
+    pub updating: bool,
+    pub last_error: Option<String>,
+}
+
+const DARK_CSS: &str = r#"
+window, .ic-root {
+    background-color: #0d0f14;
+    color: #e6e9f2;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 13px;
+}
+.ic-chrome {
+    background-color: #0d0f14;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ic-titlebar {
+    background-color: #0d0f14;
+    padding: 4px 6px 2px 8px;
+}
+.ic-brand {
+    color: #f4f6fb;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 0 8px 0 4px;
+}
+.ic-brand-dot {
+    background: linear-gradient(135deg, #FFBC7A, #FF7A45, #E8461F);
+    border-radius: 6px;
+    min-width: 18px;
+    min-height: 18px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 11px;
+}
+.ic-private-badge {
+    background-color: rgba(167, 139, 250, 0.2);
+    color: #c4b5fd;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.ic-tab {
+    background-color: transparent;
+    color: #9aa3b2;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 2px 6px 2px 10px;
+    min-height: 28px;
+    margin: 0 1px;
+}
+.ic-tab:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #e6e9f2;
+}
+.ic-tab-active {
+    background-color: #1a1f2b;
+    color: #f4f6fb;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+.ic-tab-btn {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: inherit;
+    padding: 0;
+    min-width: 0;
+    min-height: 0;
+}
+.ic-tab-close {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #7b8496;
+    border-radius: 6px;
+    padding: 0;
+    min-width: 20px;
+    min-height: 20px;
+    margin-left: 4px;
+}
+.ic-tab-close:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+.ic-toolbar {
+    background-color: #141821;
+    padding: 4px 8px 6px 8px;
+}
+.ic-icon-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
+    color: #c5ccd8;
+    border-radius: 8px;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0 4px;
+}
+.ic-icon-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+.ic-icon-btn:disabled {
+    color: #4b5263;
+}
+.ic-win-close:hover {
+    background-color: #e5484d;
+    color: #ffffff;
+}
+.ic-omnibox {
+    background-color: #0d1017;
+    color: #eef1f7;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 4px 10px;
+    min-height: 28px;
+    caret-color: #ff7a45;
+}
+.ic-omnibox:focus {
+    border-color: #ff7a45;
+    box-shadow: 0 0 0 1px rgba(255, 122, 69, 0.35);
+}
+.ic-shield-btn {
+    background-color: rgba(34, 197, 94, 0.14);
+    border: 1px solid rgba(34, 197, 94, 0.35);
+    color: #86efac;
+    border-radius: 9px;
+    padding: 0 9px;
+    min-height: 28px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: none;
+}
+.ic-shield-btn-off {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #8e97a8;
+}
+.ic-star-active {
+    color: #fbbf24;
+}
+.ic-zoom-chip {
+    background-color: rgba(255, 122, 69, 0.16);
+    color: #ffbe98;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.ic-findbar {
+    background-color: #141821;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 4px 10px;
+}
+.ic-toast {
+    background-color: #1f2533;
+    color: #f4f6fb;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+}
+.ic-popover-box {
+    background-color: #161b26;
+    color: #e6e9f2;
+    padding: 8px;
+}
+.ic-menu-btn {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #e6e9f2;
+    border-radius: 7px;
+    padding: 6px 10px;
+}
+.ic-menu-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+"#;
+
+const LIGHT_CSS: &str = r#"
+window, .ic-root {
+    background-color: #eef0f6;
+    color: #1b2030;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 13px;
+}
+.ic-chrome {
+    background-color: #eef0f6;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+}
+.ic-titlebar {
+    background-color: #eef0f6;
+    padding: 4px 6px 2px 8px;
+}
+.ic-brand {
+    color: #181c28;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 0 8px 0 4px;
+}
+.ic-brand-dot {
+    background: linear-gradient(135deg, #FFBC7A, #FF7A45, #E8461F);
+    border-radius: 6px;
+    min-width: 18px;
+    min-height: 18px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 11px;
+}
+.ic-private-badge {
+    background-color: rgba(124, 58, 237, 0.14);
+    color: #6d28d9;
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.ic-tab {
+    background-color: transparent;
+    color: #5b6476;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 2px 6px 2px 10px;
+    min-height: 28px;
+    margin: 0 1px;
+}
+.ic-tab:hover {
+    background-color: rgba(15, 23, 42, 0.06);
+    color: #111827;
+}
+.ic-tab-active {
+    background-color: #ffffff;
+    color: #111827;
+    border-color: rgba(15, 23, 42, 0.12);
+}
+.ic-tab-btn {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: inherit;
+    padding: 0;
+    min-width: 0;
+    min-height: 0;
+}
+.ic-tab-close {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #7c8598;
+    border-radius: 6px;
+    padding: 0;
+    min-width: 20px;
+    min-height: 20px;
+    margin-left: 4px;
+}
+.ic-tab-close:hover {
+    background-color: rgba(15, 23, 42, 0.10);
+    color: #111827;
+}
+.ic-toolbar {
+    background-color: #ffffff;
+    padding: 4px 8px 6px 8px;
+}
+.ic-icon-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
+    color: #3f4759;
+    border-radius: 8px;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0 4px;
+}
+.ic-icon-btn:hover {
+    background-color: rgba(15, 23, 42, 0.07);
+    color: #111827;
+}
+.ic-icon-btn:disabled {
+    color: #b4bac8;
+}
+.ic-win-close:hover {
+    background-color: #e5484d;
+    color: #ffffff;
+}
+.ic-omnibox {
+    background-color: #f3f5fa;
+    color: #111827;
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    border-radius: 10px;
+    padding: 4px 10px;
+    min-height: 28px;
+    caret-color: #e8461f;
+}
+.ic-omnibox:focus {
+    background-color: #ffffff;
+    border-color: #e8461f;
+    box-shadow: 0 0 0 1px rgba(232, 70, 31, 0.25);
+}
+.ic-shield-btn {
+    background-color: rgba(22, 163, 74, 0.12);
+    border: 1px solid rgba(22, 163, 74, 0.35);
+    color: #15803d;
+    border-radius: 9px;
+    padding: 0 9px;
+    min-height: 28px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: none;
+}
+.ic-shield-btn-off {
+    background-color: rgba(15, 23, 42, 0.05);
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #6b7280;
+}
+.ic-star-active {
+    color: #d97706;
+}
+.ic-zoom-chip {
+    background-color: rgba(232, 70, 31, 0.12);
+    color: #c2410c;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.ic-findbar {
+    background-color: #f8f9fc;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+    padding: 4px 10px;
+}
+.ic-toast {
+    background-color: #1f2533;
+    color: #f4f6fb;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+}
+.ic-popover-box {
+    background-color: #ffffff;
+    color: #1b2030;
+    padding: 8px;
+}
+.ic-menu-btn {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #1b2030;
+    border-radius: 7px;
+    padding: 6px 10px;
+}
+.ic-menu-btn:hover {
+    background-color: rgba(15, 23, 42, 0.07);
+}
+"#;
+
+pub struct NativeChrome {
+    pub root: gtk::Box,
+    css_provider: gtk::CssProvider,
+    tabs_box: gtk::Box,
+    private_badge: gtk::Label,
+    win_max_btn: gtk::Button,
+    back_btn: gtk::Button,
+    forward_btn: gtk::Button,
+    reload_btn: gtk::Button,
+    omnibox: gtk::Entry,
+    zoom_chip: gtk::Label,
+    bookmark_btn: gtk::Button,
+    shield_btn: gtk::Button,
+    menu_btn: gtk::Button,
+    find_bar: gtk::Box,
+    find_entry: gtk::Entry,
+    find_count: gtk::Label,
+    toast_label: gtk::Label,
+    toast_timer: RefCell<Option<gtk::glib::SourceId>>,
+    emit: Rc<dyn Fn(ChromeAction)>,
+    last_shield: RefCell<ShieldView>,
+    last_theme_setting: RefCell<String>,
+    last_tabs_sig: RefCell<String>,
+}
+
+impl NativeChrome {
+    pub fn new(emit: Rc<dyn Fn(ChromeAction)>) -> Rc<Self> {
+        let css_provider = gtk::CssProvider::new();
+        let _ = css_provider.load_from_data(DARK_CSS.as_bytes());
+        if let Some(screen) = gtk::gdk::Screen::default() {
+            gtk::StyleContext::add_provider_for_screen(
+                &screen,
+                &css_provider,
+                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            );
+        }
+
+        let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        root.style_context().add_class("ic-chrome");
+
+        // --- Titlebar (brand, tabs, +, window controls) ---
+        let title_ev = gtk::EventBox::new();
+        title_ev.set_visible_window(false);
+        let titlebar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        titlebar.style_context().add_class("ic-titlebar");
+        title_ev.add(&titlebar);
+
+        let brand_box = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let brand_dot = gtk::Label::new(Some("i"));
+        brand_dot.style_context().add_class("ic-brand-dot");
+        brand_dot.set_halign(gtk::Align::Center);
+        brand_dot.set_valign(gtk::Align::Center);
+        let brand_lbl = gtk::Label::new(Some("ICharust"));
+        brand_lbl.style_context().add_class("ic-brand");
+        let private_badge = gtk::Label::new(Some("Privat"));
+        private_badge.style_context().add_class("ic-private-badge");
+        private_badge.set_no_show_all(true);
+        private_badge.hide();
+        brand_box.pack_start(&brand_dot, false, false, 0);
+        brand_box.pack_start(&brand_lbl, false, false, 0);
+        brand_box.pack_start(&private_badge, false, false, 0);
+        titlebar.pack_start(&brand_box, false, false, 0);
+
+        let tabs_scroll = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
+        tabs_scroll.set_policy(gtk::PolicyType::External, gtk::PolicyType::Never);
+        tabs_scroll.set_hexpand(false);
+        let tabs_box = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+        tabs_scroll.add(&tabs_box);
+        titlebar.pack_start(&tabs_scroll, false, true, 2);
+
+        let new_tab_btn = make_icon_btn("+", "Tab baru (Ctrl+T)");
+        {
+            let emit = emit.clone();
+            new_tab_btn.connect_clicked(move |_| emit(ChromeAction::NewTab { private: false }));
+        }
+        titlebar.pack_start(&new_tab_btn, false, false, 0);
+
+        // Spacer untuk drag jendela
+        let spacer = gtk::Label::new(None);
+        spacer.set_hexpand(true);
+        titlebar.pack_start(&spacer, true, true, 0);
+
+        // Drag / double-click maximize pada area titlebar kosong
+        {
+            let emit = emit.clone();
+            title_ev.connect_button_press_event(move |_w, ev| {
+                if ev.button() == 1 {
+                    if ev.event_type() == gdk::EventType::DoubleButtonPress {
+                        emit(ChromeAction::WindowAction("maximize".into()));
+                    } else {
+                        let (xr, yr) = ev.root();
+                        emit(ChromeAction::BeginMove(ev.button(), xr, yr, ev.time()));
+                    }
+                    return gtk::glib::Propagation::Stop;
+                }
+                gtk::glib::Propagation::Proceed
+            });
+        }
+
+        // Kontrol jendela
+        let win_min = make_icon_btn("−", "Minimalkan");
+        let win_max_btn = make_icon_btn("□", "Perbesar");
+        let win_close = make_icon_btn("✕", "Tutup");
+        win_close.style_context().add_class("ic-win-close");
+        for (btn, act) in [
+            (&win_min, "minimize"),
+            (&win_max_btn, "maximize"),
+            (&win_close, "close"),
+        ] {
+            let emit = emit.clone();
+            let act = act.to_string();
+            btn.connect_clicked(move |_| emit(ChromeAction::WindowAction(act.clone())));
+        }
+        titlebar.pack_start(&win_min, false, false, 0);
+        titlebar.pack_start(&win_max_btn, false, false, 0);
+        titlebar.pack_start(&win_close, false, false, 0);
+
+        // --- Toolbar (nav, omnibox, zoom, star, shield, menu) ---
+        let toolbar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        toolbar.style_context().add_class("ic-toolbar");
+
+        let back_btn = make_icon_btn("←", "Kembali (Alt+←)");
+        let forward_btn = make_icon_btn("→", "Maju (Alt+→)");
+        let reload_btn = make_icon_btn("↻", "Muat ulang (Ctrl+R)");
+        let home_btn = make_icon_btn("⌂", "Beranda (Alt+Home)");
+
+        {
+            let emit = emit.clone();
+            back_btn.connect_clicked(move |_| emit(ChromeAction::Back));
+        }
+        {
+            let emit = emit.clone();
+            forward_btn.connect_clicked(move |_| emit(ChromeAction::Forward));
+        }
+        {
+            let emit = emit.clone();
+            reload_btn.connect_clicked(move |_| emit(ChromeAction::Reload { hard: false }));
+        }
+        {
+            let emit = emit.clone();
+            home_btn.connect_clicked(move |_| emit(ChromeAction::Home));
+        }
+
+        toolbar.pack_start(&back_btn, false, false, 0);
+        toolbar.pack_start(&forward_btn, false, false, 0);
+        toolbar.pack_start(&reload_btn, false, false, 0);
+        toolbar.pack_start(&home_btn, false, false, 0);
+
+        let omnibox = gtk::Entry::new();
+        omnibox.style_context().add_class("ic-omnibox");
+        omnibox.set_placeholder_text(Some("Telusuri web atau masukkan alamat"));
+        omnibox.set_hexpand(true);
+        omnibox.set_has_frame(false);
+        {
+            let emit = emit.clone();
+            omnibox.connect_activate(move |e| {
+                let txt = e.text().to_string();
+                emit(ChromeAction::Navigate(txt));
+            });
+        }
+        {
+            let emit = emit.clone();
+            omnibox.connect_focus_in_event(move |_e, _| {
+                emit(ChromeAction::OmniboxFocus(true));
+                gtk::glib::Propagation::Proceed
+            });
+        }
+        {
+            let emit = emit.clone();
+            omnibox.connect_focus_out_event(move |_e, _| {
+                emit(ChromeAction::OmniboxFocus(false));
+                gtk::glib::Propagation::Proceed
+            });
+        }
+        toolbar.pack_start(&omnibox, true, true, 4);
+
+        let zoom_chip = gtk::Label::new(Some("100%"));
+        zoom_chip.style_context().add_class("ic-zoom-chip");
+        zoom_chip.set_no_show_all(true);
+        zoom_chip.hide();
+        toolbar.pack_start(&zoom_chip, false, false, 2);
+
+        let bookmark_btn = make_icon_btn("☆", "Bookmark (Ctrl+D)");
+        {
+            let emit = emit.clone();
+            bookmark_btn.connect_clicked(move |_| emit(ChromeAction::ToggleBookmark));
+        }
+        toolbar.pack_start(&bookmark_btn, false, false, 0);
+
+        let shield_btn = gtk::Button::with_label("Shield");
+        shield_btn.style_context().add_class("ic-shield-btn");
+        shield_btn.set_tooltip_text(Some("ICharust Shield — adblock"));
+        shield_btn.set_relief(gtk::ReliefStyle::None);
+        toolbar.pack_start(&shield_btn, false, false, 2);
+
+        let menu_btn = make_icon_btn("☰", "Menu");
+        toolbar.pack_start(&menu_btn, false, false, 0);
+
+        // --- Find bar ---
+        let find_bar = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        find_bar.style_context().add_class("ic-findbar");
+        find_bar.set_no_show_all(true);
+        find_bar.hide();
+
+        let find_entry = gtk::Entry::new();
+        find_entry.style_context().add_class("ic-omnibox");
+        find_entry.set_placeholder_text(Some("Temukan di halaman"));
+        find_entry.set_width_chars(28);
+        let find_count = gtk::Label::new(Some("0/0"));
+        let find_prev = make_icon_btn("↑", "Sebelumnya (Shift+Enter)");
+        let find_next = make_icon_btn("↓", "Berikutnya (Enter)");
+        let find_close = make_icon_btn("✕", "Tutup (Esc)");
+        {
+            let emit = emit.clone();
+            find_entry.connect_changed(move |e| emit(ChromeAction::FindSet(e.text().to_string())));
+        }
+        {
+            let emit = emit.clone();
+            find_entry.connect_activate(move |_| emit(ChromeAction::FindNext(true)));
+        }
+        {
+            let emit = emit.clone();
+            find_entry.connect_key_press_event(move |_e, ev| {
+                if ev.keyval() == gdk::keys::constants::Escape {
+                    emit(ChromeAction::FindClose);
+                    return gtk::glib::Propagation::Stop;
+                }
+                if ev.keyval() == gdk::keys::constants::Return
+                    && ev.state().contains(gdk::ModifierType::SHIFT_MASK)
+                {
+                    emit(ChromeAction::FindNext(false));
+                    return gtk::glib::Propagation::Stop;
+                }
+                gtk::glib::Propagation::Proceed
+            });
+        }
+        {
+            let emit = emit.clone();
+            find_prev.connect_clicked(move |_| emit(ChromeAction::FindNext(false)));
+        }
+        {
+            let emit = emit.clone();
+            find_next.connect_clicked(move |_| emit(ChromeAction::FindNext(true)));
+        }
+        {
+            let emit = emit.clone();
+            find_close.connect_clicked(move |_| emit(ChromeAction::FindClose));
+        }
+        find_bar.pack_start(&find_entry, false, false, 0);
+        find_bar.pack_start(&find_count, false, false, 4);
+        find_bar.pack_start(&find_prev, false, false, 0);
+        find_bar.pack_start(&find_next, false, false, 0);
+        let find_spacer = gtk::Label::new(None);
+        find_spacer.set_hexpand(true);
+        find_bar.pack_start(&find_spacer, true, true, 0);
+        find_bar.pack_start(&find_close, false, false, 0);
+
+        // --- Toast bar ---
+        let toast_label = gtk::Label::new(None);
+        toast_label.style_context().add_class("ic-toast");
+        toast_label.set_no_show_all(true);
+        toast_label.set_halign(gtk::Align::Center);
+        toast_label.set_margin_top(2);
+        toast_label.set_margin_bottom(2);
+        toast_label.hide();
+
+        root.pack_start(&title_ev, false, false, 0);
+        root.pack_start(&toolbar, false, false, 0);
+        root.pack_start(&find_bar, false, false, 0);
+        root.pack_start(&toast_label, false, false, 0);
+
+        let chrome = Rc::new(Self {
+            root,
+            css_provider,
+            tabs_box,
+            private_badge,
+            win_max_btn,
+            back_btn,
+            forward_btn,
+            reload_btn,
+            omnibox,
+            zoom_chip,
+            bookmark_btn,
+            shield_btn,
+            menu_btn,
+            find_bar,
+            find_entry,
+            find_count,
+            toast_label,
+            toast_timer: RefCell::new(None),
+            emit,
+            last_shield: RefCell::new(ShieldView {
+                enabled: true,
+                easylist: false,
+                easyprivacy: false,
+                total_rules: 0,
+                updating: false,
+                last_error: None,
+            }),
+            last_theme_setting: RefCell::new("dark".to_string()),
+            last_tabs_sig: RefCell::new(String::new()),
+        });
+
+        // Popover Shield
+        {
+            let c = Rc::downgrade(&chrome);
+            chrome.shield_btn.connect_clicked(move |_| {
+                if let Some(c) = c.upgrade() {
+                    c.show_shield_popover();
+                }
+            });
+        }
+        // Popover Menu
+        {
+            let c = Rc::downgrade(&chrome);
+            chrome.menu_btn.connect_clicked(move |_| {
+                if let Some(c) = c.upgrade() {
+                    c.show_menu_popover();
+                }
+            });
+        }
+
+        chrome
+    }
+
+    pub fn set_theme(&self, resolved: &str, setting: &str) {
+        let css = if resolved == "light" { LIGHT_CSS } else { DARK_CSS };
+        let _ = self.css_provider.load_from_data(css.as_bytes());
+        *self.last_theme_setting.borrow_mut() = setting.to_string();
+    }
+
+    pub fn set_visible(&self, visible: bool) {
+        self.root.set_visible(visible);
+    }
+
+    pub fn set_maximized(&self, maximized: bool) {
+        self.win_max_btn.set_label(if maximized { "❐" } else { "□" });
+        self.win_max_btn
+            .set_tooltip_text(Some(if maximized { "Pulihkan" } else { "Perbesar" }));
+    }
+
+    pub fn focus_omnibox(&self) {
+        self.omnibox.grab_focus();
+        self.omnibox.select_region(0, -1);
+    }
+
+    pub fn open_find(&self) {
+        self.find_bar.show_all();
+        self.find_entry.grab_focus();
+        self.find_entry.select_region(0, -1);
+    }
+
+    pub fn close_find(&self) {
+        self.find_bar.hide();
+    }
+
+    pub fn set_find_count(&self, current: u32, total: u32) {
+        self.find_count.set_text(&format!("{current}/{total}"));
+    }
+
+    pub fn show_toast(&self, text: &str) {
+        self.toast_label.set_text(text);
+        self.toast_label.show();
+        if let Some(old) = self.toast_timer.borrow_mut().take() {
+            old.remove();
+        }
+        let lbl = self.toast_label.clone();
+        let id = gtk::glib::timeout_add_local_once(std::time::Duration::from_secs(3), move || {
+            lbl.hide();
+        });
+        *self.toast_timer.borrow_mut() = Some(id);
+    }
+
+    pub fn sync_state(
+        &self,
+        tabs: &[TabView],
+        active_id: u64,
+        bookmarked: bool,
+        shield: &ShieldView,
+        find_open: bool,
+        find_current: u32,
+        find_total: u32,
+        input_focused: bool,
+    ) {
+        // Bangun ulang tab strip hanya jika daftar/judul/status tab berubah
+        let sig: String = tabs
+            .iter()
+            .map(|t| {
+                format!(
+                    "{}:{}:{}:{}:{}|",
+                    t.id,
+                    t.id == active_id,
+                    t.loading,
+                    t.private,
+                    t.title
+                )
+            })
+            .collect();
+        if *self.last_tabs_sig.borrow() != sig {
+            *self.last_tabs_sig.borrow_mut() = sig;
+            for child in self.tabs_box.children() {
+                self.tabs_box.remove(&child);
+            }
+            for t in tabs {
+                let row = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+                row.style_context().add_class("ic-tab");
+                if t.id == active_id {
+                    row.style_context().add_class("ic-tab-active");
+                }
+                let raw_title = if t.title.trim().is_empty() {
+                    if config::is_newtab_url(&t.url) {
+                        if t.private { "Tab privat" } else { "Tab baru" }
+                    } else {
+                        "Tab"
+                    }
+                } else {
+                    t.title.as_str()
+                };
+                let prefix = if t.loading {
+                    "⟳ "
+                } else if t.private {
+                    "• "
+                } else {
+                    ""
+                };
+                let label_txt = format!("{prefix}{raw_title}");
+                let sel_btn = gtk::Button::with_label(&label_txt);
+                sel_btn.style_context().add_class("ic-tab-btn");
+                sel_btn.set_relief(gtk::ReliefStyle::None);
+                if let Some(child) = sel_btn.child() {
+                    if let Ok(lbl) = child.downcast::<gtk::Label>() {
+                        lbl.set_ellipsize(gtk::pango::EllipsizeMode::End);
+                        lbl.set_max_width_chars(20);
+                        lbl.set_width_chars(8);
+                        lbl.set_xalign(0.0);
+                    }
+                }
+                sel_btn.set_tooltip_text(Some(raw_title));
+                {
+                    let emit = self.emit.clone();
+                    let id = t.id;
+                    sel_btn.connect_clicked(move |_| emit(ChromeAction::ActivateTab(id)));
+                }
+
+                let close_btn = gtk::Button::with_label("×");
+                close_btn.style_context().add_class("ic-tab-close");
+                close_btn.set_relief(gtk::ReliefStyle::None);
+                close_btn.set_tooltip_text(Some("Tutup tab (Ctrl+W)"));
+                {
+                    let emit = self.emit.clone();
+                    let id = t.id;
+                    close_btn.connect_clicked(move |_| emit(ChromeAction::CloseTab(id)));
+                }
+
+                row.pack_start(&sel_btn, true, true, 0);
+                row.pack_start(&close_btn, false, false, 0);
+                self.tabs_box.pack_start(&row, false, false, 0);
+            }
+            self.tabs_box.show_all();
+        }
+
+        // Update tombol toolbar berdasarkan tab aktif
+        if let Some(active) = tabs.iter().find(|t| t.id == active_id) {
+            self.private_badge.set_visible(active.private);
+            self.back_btn.set_sensitive(active.can_back);
+            self.forward_btn.set_sensitive(active.can_forward);
+            self.reload_btn.set_label(if active.loading { "✕" } else { "↻" });
+            self.reload_btn.set_tooltip_text(Some(if active.loading {
+                "Hentikan pemuatan (Esc)"
+            } else {
+                "Muat ulang (Ctrl+R)"
+            }));
+            if !input_focused && !self.omnibox.has_focus() {
+                let display = if config::is_newtab_url(&active.url) {
+                    ""
+                } else {
+                    active.url.as_str()
+                };
+                if self.omnibox.text().as_str() != display {
+                    self.omnibox.set_text(display);
+                }
+            }
+            let pct = (active.zoom * 100.0).round() as i32;
+            if (active.zoom - 1.0).abs() > 0.01 {
+                self.zoom_chip.set_text(&format!("{pct}%"));
+                self.zoom_chip.show();
+            } else {
+                self.zoom_chip.hide();
+            }
+        }
+
+        // Bookmark star
+        self.bookmark_btn.set_label(if bookmarked { "★" } else { "☆" });
+        let sc = self.bookmark_btn.style_context();
+        if bookmarked {
+            sc.add_class("ic-star-active");
+        } else {
+            sc.remove_class("ic-star-active");
+        }
+
+        // Shield button
+        *self.last_shield.borrow_mut() = shield.clone();
+        let ssc = self.shield_btn.style_context();
+        if shield.enabled {
+            ssc.remove_class("ic-shield-btn-off");
+            self.shield_btn.set_label("Shield");
+            self.shield_btn.set_tooltip_text(Some(&format!(
+                "ICharust Shield aktif ({} aturan)",
+                shield.total_rules
+            )));
+        } else {
+            ssc.add_class("ic-shield-btn-off");
+            self.shield_btn.set_label("Shield Off");
+            self.shield_btn
+                .set_tooltip_text(Some("ICharust Shield nonaktif"));
+        }
+
+        // Find bar
+        if find_open {
+            self.find_bar.show_all();
+            self.find_count
+                .set_text(&format!("{find_current}/{find_total}"));
+        } else {
+            self.find_bar.hide();
+        }
+    }
+
+    fn show_shield_popover(&self) {
+        let sh = self.last_shield.borrow().clone();
+        let pop = gtk::Popover::new(Some(&self.shield_btn));
+        let vbox = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        vbox.style_context().add_class("ic-popover-box");
+        vbox.set_width_request(260);
+
+        let title = gtk::Label::new(Some("ICharust Shield"));
+        title.set_xalign(0.0);
+        vbox.pack_start(&title, false, false, 0);
+
+        let info = gtk::Label::new(Some(&format!(
+            "Status: {} · {} aturan aktif",
+            if sh.enabled { "Aktif" } else { "Nonaktif" },
+            sh.total_rules
+        )));
+        info.set_xalign(0.0);
+        vbox.pack_start(&info, false, false, 0);
+
+        let sw_main = gtk::CheckButton::with_label("Aktifkan adblock bawaan");
+        sw_main.set_active(sh.enabled);
+        {
+            let emit = self.emit.clone();
+            sw_main.connect_toggled(move |b| emit(ChromeAction::ToggleAdblock(b.is_active())));
+        }
+        vbox.pack_start(&sw_main, false, false, 0);
+
+        let sw_el = gtk::CheckButton::with_label("EasyList (berat RAM)");
+        sw_el.set_active(sh.easylist);
+        {
+            let emit = self.emit.clone();
+            sw_el.connect_toggled(move |b| {
+                emit(ChromeAction::ToggleList(
+                    "easylist".to_string(),
+                    b.is_active(),
+                ))
+            });
+        }
+        vbox.pack_start(&sw_el, false, false, 0);
+
+        let sw_ep = gtk::CheckButton::with_label("EasyPrivacy (berat RAM)");
+        sw_ep.set_active(sh.easyprivacy);
+        {
+            let emit = self.emit.clone();
+            sw_ep.connect_toggled(move |b| {
+                emit(ChromeAction::ToggleList(
+                    "easyprivacy".to_string(),
+                    b.is_active(),
+                ))
+            });
+        }
+        vbox.pack_start(&sw_ep, false, false, 0);
+
+        let upd = gtk::Button::with_label(if sh.updating {
+            "Memperbarui..."
+        } else {
+            "Perbarui daftar filter"
+        });
+        upd.set_sensitive(!sh.updating && sh.enabled);
+        {
+            let emit = self.emit.clone();
+            let pop_c = pop.clone();
+            upd.connect_clicked(move |_| {
+                emit(ChromeAction::UpdateFilters);
+                pop_c.popdown();
+            });
+        }
+        vbox.pack_start(&upd, false, false, 2);
+
+        if let Some(err) = &sh.last_error {
+            let err_lbl = gtk::Label::new(Some(err));
+            err_lbl.set_line_wrap(true);
+            err_lbl.set_xalign(0.0);
+            vbox.pack_start(&err_lbl, false, false, 0);
+        }
+
+        pop.add(&vbox);
+        pop.show_all();
+    }
+
+    fn show_menu_popover(&self) {
+        let pop = gtk::Popover::new(Some(&self.menu_btn));
+        let vbox = gtk::Box::new(gtk::Orientation::Vertical, 2);
+        vbox.style_context().add_class("ic-popover-box");
+        vbox.set_width_request(210);
+
+        let add_item = |label: &str, action: ChromeAction| {
+            let btn = gtk::Button::with_label(label);
+            btn.style_context().add_class("ic-menu-btn");
+            btn.set_relief(gtk::ReliefStyle::None);
+            if let Some(child) = btn.child() {
+                if let Ok(lbl) = child.downcast::<gtk::Label>() {
+                    lbl.set_xalign(0.0);
+                }
+            }
+            let emit = self.emit.clone();
+            let pop_c = pop.clone();
+            btn.connect_clicked(move |_| {
+                pop_c.popdown();
+                emit(action.clone());
+            });
+            vbox.pack_start(&btn, false, false, 0);
+        };
+
+        add_item("Tab baru (Ctrl+T)", ChromeAction::NewTab { private: false });
+        add_item(
+            "Tab privat baru (Ctrl+Shift+N)",
+            ChromeAction::NewTab { private: true },
+        );
+        vbox.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 3);
+        add_item("Bookmark (Ctrl+Shift+O)", ChromeAction::OpenModal("bookmarks".into()));
+        add_item("Riwayat (Ctrl+H)", ChromeAction::OpenModal("history".into()));
+        add_item("Unduhan (Ctrl+J)", ChromeAction::OpenModal("downloads".into()));
+        add_item("Temukan di halaman (Ctrl+F)", ChromeAction::FindOpen);
+        vbox.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 3);
+
+        let zoom_row = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        let z_lbl = gtk::Label::new(Some("Zoom"));
+        z_lbl.set_xalign(0.0);
+        z_lbl.set_hexpand(true);
+        zoom_row.pack_start(&z_lbl, true, true, 6);
+        for (txt, dir) in [("−", "out"), ("100%", "reset"), ("+", "in")] {
+            let b = gtk::Button::with_label(txt);
+            b.style_context().add_class("ic-icon-btn");
+            let emit = self.emit.clone();
+            let dir = dir.to_string();
+            b.connect_clicked(move |_| emit(ChromeAction::Zoom(dir.clone())));
+            zoom_row.pack_start(&b, false, false, 0);
+        }
+        vbox.pack_start(&zoom_row, false, false, 2);
+
+        let theme_row = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        let t_lbl = gtk::Label::new(Some("Tema"));
+        t_lbl.set_xalign(0.0);
+        t_lbl.set_hexpand(true);
+        theme_row.pack_start(&t_lbl, true, true, 6);
+        for (txt, val) in [("Gelap", "dark"), ("Terang", "light"), ("Sistem", "system")] {
+            let b = gtk::Button::with_label(txt);
+            b.style_context().add_class("ic-menu-btn");
+            let emit = self.emit.clone();
+            let val = val.to_string();
+            let pop_c = pop.clone();
+            b.connect_clicked(move |_| {
+                pop_c.popdown();
+                emit(ChromeAction::SetTheme(val.clone()));
+            });
+            theme_row.pack_start(&b, false, false, 0);
+        }
+        vbox.pack_start(&theme_row, false, false, 2);
+
+        vbox.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 3);
+        add_item("Layar penuh (F11)", ChromeAction::ToggleFullscreen);
+        add_item("Inspektur / DevTools (F12)", ChromeAction::ToggleDevtools);
+        add_item("Pengaturan", ChromeAction::OpenModal("settings".into()));
+        vbox.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 3);
+        add_item("Keluar", ChromeAction::Quit);
+
+        pop.add(&vbox);
+        pop.show_all();
+    }
+}
+
+fn make_icon_btn(label: &str, tooltip: &str) -> gtk::Button {
+    let btn = gtk::Button::with_label(label);
+    btn.style_context().add_class("ic-icon-btn");
+    btn.set_relief(gtk::ReliefStyle::None);
+    btn.set_focus_on_click(false);
+    btn.set_tooltip_text(Some(tooltip));
+    btn
+}
