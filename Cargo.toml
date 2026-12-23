@@ -31,3 +31,31 @@ lto = "thin"
 codegen-units = 4
 strip = true
 panic = "abort"
+
+[package.metadata.deb]
+maintainer = "ICharust <icharust@localhost>"
+copyright = "2026, ICharust"
+section = "web"
+priority = "optional"
+depends = "libc6, libgtk-3-0, libwebkit2gtk-4.1-0, libjavascriptcoregtk-4.1-0, libsoup-3.0-0, libcairo2, libglib2.0-0"
+recommends = "desktop-file-utils, hicolor-icon-theme"
+assets = [
+    ["target/release/icharust", "usr/bin/icharust", "755"],
+    ["icharust.desktop", "usr/share/applications/icharust.desktop", "644"],
+    ["assets/icon.svg", "usr/share/icons/hicolor/scalable/apps/icharust.svg", "644"],
+]
+
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/icharust", dest = "/usr/bin/icharust", mode = "755" },
+    { source = "icharust.desktop", dest = "/usr/share/applications/icharust.desktop", mode = "644" },
+    { source = "assets/icon.svg", dest = "/usr/share/icons/hicolor/scalable/apps/icharust.svg", mode = "644" },
+]
+
+[package.metadata.generate-rpm.requires]
+gtk3 = "*"
+"webkit2gtk4.1" = "*"
+"javascriptcoregtk4.1" = "*"
+libsoup3 = "*"
+cairo = "*"
+glib2 = "*"
