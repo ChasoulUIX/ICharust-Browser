@@ -65,59 +65,61 @@ pub struct ShieldView {
 
 const DARK_CSS: &str = r#"
 window, .ic-root {
-    background-color: #0d0f14;
-    color: #e6e9f2;
+    background-color: #0e1015;
+    color: #e9ebf1;
     font-family: "Inter", "Noto Sans", sans-serif;
     font-size: 13px;
 }
 .ic-chrome {
-    background-color: #0d0f14;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: #11141a;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 .ic-titlebar {
-    background-color: #0d0f14;
-    padding: 4px 6px 2px 8px;
+    background-color: transparent;
+    padding: 6px 8px 0 10px;
 }
 .ic-brand {
-    color: #f4f6fb;
+    color: #f4f5f9;
     font-weight: 700;
-    font-size: 12px;
-    padding: 0 8px 0 4px;
+    font-size: 12.5px;
+    padding: 0 8px 0 2px;
 }
 .ic-brand-dot {
-    background: linear-gradient(135deg, #FFBC7A, #FF7A45, #E8461F);
-    border-radius: 6px;
-    min-width: 18px;
-    min-height: 18px;
-    color: #fff;
+    background-image: linear-gradient(135deg, #ffbc7a 0%, #ff7a45 52%, #e8461f 100%);
+    border-radius: 7px;
+    min-width: 20px;
+    min-height: 20px;
+    color: #fff9f4;
     font-weight: 800;
-    font-size: 11px;
+    font-size: 12px;
 }
 .ic-private-badge {
-    background-color: rgba(167, 139, 250, 0.2);
-    color: #c4b5fd;
+    background-color: rgba(177, 140, 255, 0.16);
+    color: #c9b2ff;
+    border: 1px solid rgba(177, 140, 255, 0.24);
     border-radius: 999px;
-    padding: 1px 7px;
-    font-size: 11px;
+    padding: 1px 8px;
+    font-size: 10.5px;
     font-weight: 600;
 }
 .ic-tab {
     background-color: transparent;
-    color: #9aa3b2;
+    color: #8e96a7;
     border: 1px solid transparent;
-    border-radius: 8px;
-    padding: 2px 6px 2px 10px;
-    min-height: 28px;
-    margin: 0 1px;
+    border-radius: 9px;
+    padding: 2px 3px 2px 9px;
+    min-height: 30px;
+    margin: 0 2px 4px;
 }
 .ic-tab:hover {
-    background-color: rgba(255, 255, 255, 0.06);
-    color: #e6e9f2;
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #e9ebf1;
 }
 .ic-tab-active {
-    background-color: #1a1f2b;
-    color: #f4f6fb;
-    border-color: rgba(255, 255, 255, 0.12);
+    background-color: #1b202b;
+    color: #f5f6fa;
+    border-color: rgba(255, 255, 255, 0.10);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 5px 14px rgba(0, 0, 0, 0.22);
 }
 .ic-tab-btn {
     background: transparent;
@@ -127,173 +129,242 @@ window, .ic-root {
     padding: 0;
     min-width: 0;
     min-height: 0;
+    font-size: 12px;
+    font-weight: 500;
 }
 .ic-tab-close {
     background: transparent;
     border: none;
     box-shadow: none;
-    color: #7b8496;
+    color: #7d8597;
     border-radius: 6px;
     padding: 0;
     min-width: 20px;
     min-height: 20px;
-    margin-left: 4px;
+    margin-left: 3px;
 }
 .ic-tab-close:hover {
     background-color: rgba(255, 255, 255, 0.12);
     color: #ffffff;
 }
 .ic-toolbar {
-    background-color: #141821;
-    padding: 4px 8px 6px 8px;
+    background-color: transparent;
+    padding: 2px 10px 9px 10px;
 }
 .ic-icon-btn {
     background: transparent;
     border: 1px solid transparent;
     box-shadow: none;
-    color: #c5ccd8;
-    border-radius: 8px;
-    min-width: 30px;
-    min-height: 30px;
-    padding: 0 4px;
+    color: #c2c8d5;
+    border-radius: 9px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 5px;
 }
 .ic-icon-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(255, 255, 255, 0.07);
     color: #ffffff;
 }
+.ic-icon-btn:active {
+    background-color: rgba(255, 255, 255, 0.12);
+}
 .ic-icon-btn:disabled {
-    color: #4b5263;
+    color: rgba(233, 235, 241, 0.22);
 }
 .ic-win-close:hover {
     background-color: #e5484d;
     color: #ffffff;
 }
+.ic-omni {
+    background-color: #0b0d12;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 11px;
+    padding: 0 4px;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+}
+.ic-omni.focus {
+    background-color: #0d0f15;
+    border-color: rgba(255, 122, 69, 0.55);
+    box-shadow: 0 0 0 3px rgba(255, 122, 69, 0.13);
+}
 .ic-omnibox {
-    background-color: #0d1017;
+    background: transparent;
     color: #eef1f7;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    padding: 4px 10px;
-    min-height: 28px;
+    border: none;
+    box-shadow: none;
+    padding: 5px 7px;
+    min-height: 30px;
     caret-color: #ff7a45;
 }
 .ic-omnibox:focus {
-    border-color: #ff7a45;
-    box-shadow: 0 0 0 1px rgba(255, 122, 69, 0.35);
-}
-.ic-shield-btn {
-    background-color: rgba(34, 197, 94, 0.14);
-    border: 1px solid rgba(34, 197, 94, 0.35);
-    color: #86efac;
-    border-radius: 9px;
-    padding: 0 9px;
-    min-height: 28px;
-    font-size: 12px;
-    font-weight: 600;
+    border: none;
     box-shadow: none;
 }
-.ic-shield-btn-off {
-    background-color: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.12);
-    color: #8e97a8;
+.ic-omni-btn {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #9aa2b2;
+    border-radius: 7px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+}
+.ic-omni-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #f2f4f8;
 }
 .ic-star-active {
-    color: #fbbf24;
+    color: #f5b942;
 }
 .ic-zoom-chip {
-    background-color: rgba(255, 122, 69, 0.16);
-    color: #ffbe98;
+    background-color: rgba(255, 122, 69, 0.14);
+    color: #ffb98d;
     border-radius: 6px;
-    padding: 1px 6px;
+    padding: 1px 7px;
+    margin: 0 2px;
     font-size: 11px;
     font-weight: 600;
 }
+.ic-shield-btn {
+    background-color: rgba(74, 222, 128, 0.10);
+    border: 1px solid rgba(74, 222, 128, 0.28);
+    color: #8ce6ac;
+    border-radius: 9px;
+    padding: 0 11px;
+    min-height: 32px;
+    font-size: 11.5px;
+    font-weight: 600;
+    box-shadow: none;
+}
+.ic-shield-btn:hover {
+    background-color: rgba(74, 222, 128, 0.17);
+}
+.ic-shield-btn-off {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.10);
+    color: #8e97a8;
+}
+.ic-shield-btn-off:hover {
+    background-color: rgba(255, 255, 255, 0.09);
+}
 .ic-findbar {
-    background-color: #141821;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 4px 10px;
+    background-color: #151923;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 5px 10px;
+}
+.ic-findbar .ic-omnibox {
+    background-color: #0b0d12;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 9px;
+}
+.ic-findbar .ic-omnibox:focus {
+    border-color: rgba(255, 122, 69, 0.55);
 }
 .ic-toast {
-    background-color: #1f2533;
+    background-color: #1d2230;
     color: #f4f6fb;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 8px;
-    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 6px 14px;
     font-size: 12px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+popover.ic-popover {
+    background-color: #171b24;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 13px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.50), 0 4px 14px rgba(0, 0, 0, 0.32);
 }
 .ic-popover-box {
-    background-color: #161b26;
-    color: #e6e9f2;
-    padding: 8px;
+    background: transparent;
+    color: #e9ebf1;
+    padding: 10px;
+}
+.ic-popover-box separator {
+    background-color: rgba(255, 255, 255, 0.08);
+    min-height: 1px;
+    margin: 4px 2px;
+}
+.ic-popover-box checkbutton {
+    color: #dfe3ec;
+    padding: 4px 6px;
+    border-radius: 7px;
+}
+.ic-popover-box checkbutton:hover {
+    background-color: rgba(255, 255, 255, 0.05);
 }
 .ic-menu-btn {
     background: transparent;
     border: none;
     box-shadow: none;
-    color: #e6e9f2;
-    border-radius: 7px;
-    padding: 6px 10px;
+    color: #dfe3ec;
+    border-radius: 8px;
+    padding: 7px 10px;
 }
 .ic-menu-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(255, 255, 255, 0.07);
+    color: #ffffff;
 }
 "#;
 
 const LIGHT_CSS: &str = r#"
 window, .ic-root {
-    background-color: #eef0f6;
-    color: #1b2030;
+    background-color: #f7f4ee;
+    color: #1d1a16;
     font-family: "Inter", "Noto Sans", sans-serif;
     font-size: 13px;
 }
 .ic-chrome {
-    background-color: #eef0f6;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+    background-color: #fbf9f5;
+    border-bottom: 1px solid rgba(32, 26, 18, 0.10);
 }
 .ic-titlebar {
-    background-color: #eef0f6;
-    padding: 4px 6px 2px 8px;
+    background-color: transparent;
+    padding: 6px 8px 0 10px;
 }
 .ic-brand {
-    color: #181c28;
+    color: #1d1a16;
     font-weight: 700;
-    font-size: 12px;
-    padding: 0 8px 0 4px;
+    font-size: 12.5px;
+    padding: 0 8px 0 2px;
 }
 .ic-brand-dot {
-    background: linear-gradient(135deg, #FFBC7A, #FF7A45, #E8461F);
-    border-radius: 6px;
-    min-width: 18px;
-    min-height: 18px;
-    color: #fff;
+    background-image: linear-gradient(135deg, #ffbc7a 0%, #ff7a45 52%, #e8461f 100%);
+    border-radius: 7px;
+    min-width: 20px;
+    min-height: 20px;
+    color: #fff9f4;
     font-weight: 800;
-    font-size: 11px;
+    font-size: 12px;
 }
 .ic-private-badge {
-    background-color: rgba(124, 58, 237, 0.14);
+    background-color: rgba(124, 58, 237, 0.10);
     color: #6d28d9;
+    border: 1px solid rgba(124, 58, 237, 0.20);
     border-radius: 999px;
-    padding: 1px 7px;
-    font-size: 11px;
+    padding: 1px 8px;
+    font-size: 10.5px;
     font-weight: 600;
 }
 .ic-tab {
     background-color: transparent;
-    color: #5b6476;
+    color: #6f685e;
     border: 1px solid transparent;
-    border-radius: 8px;
-    padding: 2px 6px 2px 10px;
-    min-height: 28px;
-    margin: 0 1px;
+    border-radius: 9px;
+    padding: 2px 3px 2px 9px;
+    min-height: 30px;
+    margin: 0 2px 4px;
 }
 .ic-tab:hover {
-    background-color: rgba(15, 23, 42, 0.06);
-    color: #111827;
+    background-color: rgba(32, 26, 18, 0.05);
+    color: #1d1a16;
 }
 .ic-tab-active {
     background-color: #ffffff;
-    color: #111827;
-    border-color: rgba(15, 23, 42, 0.12);
+    color: #1d1a16;
+    border-color: rgba(32, 26, 18, 0.12);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.70) inset, 0 4px 12px rgba(64, 45, 22, 0.10);
 }
 .ic-tab-btn {
     background: transparent;
@@ -303,115 +374,182 @@ window, .ic-root {
     padding: 0;
     min-width: 0;
     min-height: 0;
+    font-size: 12px;
+    font-weight: 500;
 }
 .ic-tab-close {
     background: transparent;
     border: none;
     box-shadow: none;
-    color: #7c8598;
+    color: #8a8276;
     border-radius: 6px;
     padding: 0;
     min-width: 20px;
     min-height: 20px;
-    margin-left: 4px;
+    margin-left: 3px;
 }
 .ic-tab-close:hover {
-    background-color: rgba(15, 23, 42, 0.10);
-    color: #111827;
+    background-color: rgba(32, 26, 18, 0.10);
+    color: #1d1a16;
 }
 .ic-toolbar {
-    background-color: #ffffff;
-    padding: 4px 8px 6px 8px;
+    background-color: transparent;
+    padding: 2px 10px 9px 10px;
 }
 .ic-icon-btn {
     background: transparent;
     border: 1px solid transparent;
     box-shadow: none;
-    color: #3f4759;
-    border-radius: 8px;
-    min-width: 30px;
-    min-height: 30px;
-    padding: 0 4px;
+    color: #4b463f;
+    border-radius: 9px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 5px;
 }
 .ic-icon-btn:hover {
-    background-color: rgba(15, 23, 42, 0.07);
-    color: #111827;
+    background-color: rgba(32, 26, 18, 0.06);
+    color: #1d1a16;
+}
+.ic-icon-btn:active {
+    background-color: rgba(32, 26, 18, 0.10);
 }
 .ic-icon-btn:disabled {
-    color: #b4bac8;
+    color: rgba(29, 26, 22, 0.25);
 }
 .ic-win-close:hover {
     background-color: #e5484d;
     color: #ffffff;
 }
+.ic-omni {
+    background-color: #f0ece5;
+    border: 1px solid rgba(32, 26, 18, 0.12);
+    border-radius: 11px;
+    padding: 0 4px;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.60) inset;
+}
+.ic-omni.focus {
+    background-color: #ffffff;
+    border-color: rgba(228, 88, 28, 0.50);
+    box-shadow: 0 0 0 3px rgba(228, 88, 28, 0.12);
+}
 .ic-omnibox {
-    background-color: #f3f5fa;
-    color: #111827;
-    border: 1px solid rgba(15, 23, 42, 0.14);
-    border-radius: 10px;
-    padding: 4px 10px;
-    min-height: 28px;
-    caret-color: #e8461f;
+    background: transparent;
+    color: #1d1a16;
+    border: none;
+    box-shadow: none;
+    padding: 5px 7px;
+    min-height: 30px;
+    caret-color: #e4581c;
 }
 .ic-omnibox:focus {
-    background-color: #ffffff;
-    border-color: #e8461f;
-    box-shadow: 0 0 0 1px rgba(232, 70, 31, 0.25);
-}
-.ic-shield-btn {
-    background-color: rgba(22, 163, 74, 0.12);
-    border: 1px solid rgba(22, 163, 74, 0.35);
-    color: #15803d;
-    border-radius: 9px;
-    padding: 0 9px;
-    min-height: 28px;
-    font-size: 12px;
-    font-weight: 600;
+    border: none;
     box-shadow: none;
 }
-.ic-shield-btn-off {
-    background-color: rgba(15, 23, 42, 0.05);
-    border-color: rgba(15, 23, 42, 0.14);
-    color: #6b7280;
+.ic-omni-btn {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #6f685e;
+    border-radius: 7px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+}
+.ic-omni-btn:hover {
+    background-color: rgba(32, 26, 18, 0.07);
+    color: #1d1a16;
 }
 .ic-star-active {
     color: #d97706;
 }
 .ic-zoom-chip {
-    background-color: rgba(232, 70, 31, 0.12);
+    background-color: rgba(228, 88, 28, 0.10);
     color: #c2410c;
     border-radius: 6px;
-    padding: 1px 6px;
+    padding: 1px 7px;
+    margin: 0 2px;
     font-size: 11px;
     font-weight: 600;
 }
+.ic-shield-btn {
+    background-color: rgba(22, 163, 74, 0.10);
+    border: 1px solid rgba(22, 163, 74, 0.30);
+    color: #15803d;
+    border-radius: 9px;
+    padding: 0 11px;
+    min-height: 32px;
+    font-size: 11.5px;
+    font-weight: 600;
+    box-shadow: none;
+}
+.ic-shield-btn:hover {
+    background-color: rgba(22, 163, 74, 0.16);
+}
+.ic-shield-btn-off {
+    background-color: rgba(32, 26, 18, 0.05);
+    border-color: rgba(32, 26, 18, 0.12);
+    color: #6f685e;
+}
+.ic-shield-btn-off:hover {
+    background-color: rgba(32, 26, 18, 0.09);
+}
 .ic-findbar {
-    background-color: #f8f9fc;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.10);
-    padding: 4px 10px;
+    background-color: #f3efe8;
+    border-bottom: 1px solid rgba(32, 26, 18, 0.08);
+    padding: 5px 10px;
+}
+.ic-findbar .ic-omnibox {
+    background-color: #ffffff;
+    border: 1px solid rgba(32, 26, 18, 0.12);
+    border-radius: 9px;
+}
+.ic-findbar .ic-omnibox:focus {
+    border-color: rgba(228, 88, 28, 0.50);
 }
 .ic-toast {
-    background-color: #1f2533;
+    background-color: #1d2230;
     color: #f4f6fb;
-    border-radius: 8px;
-    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 6px 14px;
     font-size: 12px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+popover.ic-popover {
+    background-color: #ffffff;
+    border: 1px solid rgba(32, 26, 18, 0.12);
+    border-radius: 13px;
+    box-shadow: 0 24px 60px rgba(48, 33, 16, 0.20), 0 4px 14px rgba(48, 33, 16, 0.10);
 }
 .ic-popover-box {
-    background-color: #ffffff;
-    color: #1b2030;
-    padding: 8px;
+    background: transparent;
+    color: #1d1a16;
+    padding: 10px;
+}
+.ic-popover-box separator {
+    background-color: rgba(32, 26, 18, 0.09);
+    min-height: 1px;
+    margin: 4px 2px;
+}
+.ic-popover-box checkbutton {
+    color: #2a261f;
+    padding: 4px 6px;
+    border-radius: 7px;
+}
+.ic-popover-box checkbutton:hover {
+    background-color: rgba(32, 26, 18, 0.05);
 }
 .ic-menu-btn {
     background: transparent;
     border: none;
     box-shadow: none;
-    color: #1b2030;
-    border-radius: 7px;
-    padding: 6px 10px;
+    color: #2a261f;
+    border-radius: 8px;
+    padding: 7px 10px;
 }
 .ic-menu-btn:hover {
-    background-color: rgba(15, 23, 42, 0.07);
+    background-color: rgba(32, 26, 18, 0.06);
+    color: #111111;
 }
 "#;
 
@@ -438,6 +576,7 @@ pub struct NativeChrome {
     last_shield: RefCell<ShieldView>,
     last_theme_setting: RefCell<String>,
     last_tabs_sig: RefCell<String>,
+    last_reload_loading: RefCell<bool>,
 }
 
 impl NativeChrome {
@@ -486,7 +625,7 @@ impl NativeChrome {
         tabs_scroll.add(&tabs_box);
         titlebar.pack_start(&tabs_scroll, false, true, 2);
 
-        let new_tab_btn = make_icon_btn("+", "Tab baru (Ctrl+T)");
+        let new_tab_btn = make_icon_btn("tab-new-symbolic", "+", "Tab baru (Ctrl+T)");
         {
             let emit = emit.clone();
             new_tab_btn.connect_clicked(move |_| emit(ChromeAction::NewTab { private: false }));
@@ -516,9 +655,9 @@ impl NativeChrome {
         }
 
         // Kontrol jendela
-        let win_min = make_icon_btn("−", "Minimalkan");
-        let win_max_btn = make_icon_btn("□", "Perbesar");
-        let win_close = make_icon_btn("✕", "Tutup");
+        let win_min = make_icon_btn("window-minimize-symbolic", "−", "Minimalkan");
+        let win_max_btn = make_icon_btn("window-maximize-symbolic", "□", "Perbesar");
+        let win_close = make_icon_btn("window-close-symbolic", "✕", "Tutup");
         win_close.style_context().add_class("ic-win-close");
         for (btn, act) in [
             (&win_min, "minimize"),
@@ -537,10 +676,10 @@ impl NativeChrome {
         let toolbar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
         toolbar.style_context().add_class("ic-toolbar");
 
-        let back_btn = make_icon_btn("←", "Kembali (Alt+←)");
-        let forward_btn = make_icon_btn("→", "Maju (Alt+→)");
-        let reload_btn = make_icon_btn("↻", "Muat ulang (Ctrl+R)");
-        let home_btn = make_icon_btn("⌂", "Beranda (Alt+Home)");
+        let back_btn = make_icon_btn("go-previous-symbolic", "←", "Kembali (Alt+←)");
+        let forward_btn = make_icon_btn("go-next-symbolic", "→", "Maju (Alt+→)");
+        let reload_btn = make_icon_btn("view-refresh-symbolic", "↻", "Muat ulang (Ctrl+R)");
+        let home_btn = make_icon_btn("go-home-symbolic", "⌂", "Beranda (Alt+Home)");
 
         {
             let emit = emit.clone();
@@ -564,6 +703,9 @@ impl NativeChrome {
         toolbar.pack_start(&reload_btn, false, false, 0);
         toolbar.pack_start(&home_btn, false, false, 0);
 
+        let omni_box = gtk::Box::new(gtk::Orientation::Horizontal, 2);
+        omni_box.style_context().add_class("ic-omni");
+
         let omnibox = gtk::Entry::new();
         omnibox.style_context().add_class("ic-omnibox");
         omnibox.set_placeholder_text(Some("Telusuri web atau masukkan alamat"));
@@ -578,32 +720,43 @@ impl NativeChrome {
         }
         {
             let emit = emit.clone();
+            let omni_box_c = omni_box.clone();
             omnibox.connect_focus_in_event(move |_e, _| {
+                omni_box_c.style_context().add_class("focus");
                 emit(ChromeAction::OmniboxFocus(true));
                 gtk::glib::Propagation::Proceed
             });
         }
         {
             let emit = emit.clone();
+            let omni_box_c = omni_box.clone();
             omnibox.connect_focus_out_event(move |_e, _| {
+                omni_box_c.style_context().remove_class("focus");
                 emit(ChromeAction::OmniboxFocus(false));
                 gtk::glib::Propagation::Proceed
             });
         }
-        toolbar.pack_start(&omnibox, true, true, 4);
+        omni_box.pack_start(&omnibox, true, true, 0);
 
         let zoom_chip = gtk::Label::new(Some("100%"));
         zoom_chip.style_context().add_class("ic-zoom-chip");
         zoom_chip.set_no_show_all(true);
         zoom_chip.hide();
-        toolbar.pack_start(&zoom_chip, false, false, 2);
+        omni_box.pack_start(&zoom_chip, false, false, 0);
 
-        let bookmark_btn = make_icon_btn("☆", "Bookmark (Ctrl+D)");
+        let bookmark_btn = gtk::Button::with_label("☆");
+        bookmark_btn.style_context().add_class("ic-icon-btn");
+        bookmark_btn.style_context().add_class("ic-omni-btn");
+        bookmark_btn.set_relief(gtk::ReliefStyle::None);
+        bookmark_btn.set_focus_on_click(false);
+        bookmark_btn.set_tooltip_text(Some("Bookmark (Ctrl+D)"));
         {
             let emit = emit.clone();
             bookmark_btn.connect_clicked(move |_| emit(ChromeAction::ToggleBookmark));
         }
-        toolbar.pack_start(&bookmark_btn, false, false, 0);
+        omni_box.pack_start(&bookmark_btn, false, false, 0);
+
+        toolbar.pack_start(&omni_box, true, true, 4);
 
         let shield_btn = gtk::Button::with_label("Shield");
         shield_btn.style_context().add_class("ic-shield-btn");
@@ -611,7 +764,7 @@ impl NativeChrome {
         shield_btn.set_relief(gtk::ReliefStyle::None);
         toolbar.pack_start(&shield_btn, false, false, 2);
 
-        let menu_btn = make_icon_btn("☰", "Menu");
+        let menu_btn = make_icon_btn("open-menu-symbolic", "☰", "Menu");
         toolbar.pack_start(&menu_btn, false, false, 0);
 
         // --- Find bar ---
@@ -625,9 +778,9 @@ impl NativeChrome {
         find_entry.set_placeholder_text(Some("Temukan di halaman"));
         find_entry.set_width_chars(28);
         let find_count = gtk::Label::new(Some("0/0"));
-        let find_prev = make_icon_btn("↑", "Sebelumnya (Shift+Enter)");
-        let find_next = make_icon_btn("↓", "Berikutnya (Enter)");
-        let find_close = make_icon_btn("✕", "Tutup (Esc)");
+        let find_prev = make_icon_btn("go-up-symbolic", "↑", "Sebelumnya (Shift+Enter)");
+        let find_next = make_icon_btn("go-down-symbolic", "↓", "Berikutnya (Enter)");
+        let find_close = make_icon_btn("window-close-symbolic", "✕", "Tutup (Esc)");
         {
             let emit = emit.clone();
             find_entry.connect_changed(move |e| emit(ChromeAction::FindSet(e.text().to_string())));
@@ -717,6 +870,7 @@ impl NativeChrome {
             }),
             last_theme_setting: RefCell::new("dark".to_string()),
             last_tabs_sig: RefCell::new(String::new()),
+            last_reload_loading: RefCell::new(false),
         });
 
         // Popover Shield
@@ -752,7 +906,12 @@ impl NativeChrome {
     }
 
     pub fn set_maximized(&self, maximized: bool) {
-        self.win_max_btn.set_label(if maximized { "❐" } else { "□" });
+        set_btn_icon(
+            &self.win_max_btn,
+            if maximized { "window-restore-symbolic" } else { "window-maximize-symbolic" },
+            if maximized { "❐" } else { "□" },
+            16,
+        );
         self.win_max_btn
             .set_tooltip_text(Some(if maximized { "Pulihkan" } else { "Perbesar" }));
     }
@@ -834,13 +993,7 @@ impl NativeChrome {
                 } else {
                     t.title.as_str()
                 };
-                let prefix = if t.loading {
-                    "⟳ "
-                } else if t.private {
-                    "• "
-                } else {
-                    ""
-                };
+                let prefix = if t.private { "• " } else { "" };
                 let label_txt = format!("{prefix}{raw_title}");
                 let sel_btn = gtk::Button::with_label(&label_txt);
                 sel_btn.style_context().add_class("ic-tab-btn");
@@ -863,10 +1016,12 @@ impl NativeChrome {
                     });
                 }
 
-                let close_btn = gtk::Button::with_label("×");
+                let close_btn = gtk::Button::new();
                 close_btn.style_context().add_class("ic-tab-close");
                 close_btn.set_relief(gtk::ReliefStyle::None);
+                close_btn.set_focus_on_click(false);
                 close_btn.set_tooltip_text(Some("Tutup tab (Ctrl+W)"));
+                set_btn_icon(&close_btn, "window-close-symbolic", "×", 12);
                 {
                     let emit = self.emit.clone();
                     let id = t.id;
@@ -876,6 +1031,12 @@ impl NativeChrome {
                     });
                 }
 
+                if t.loading {
+                    let spinner = gtk::Spinner::new();
+                    spinner.set_size_request(12, 12);
+                    spinner.start();
+                    row.pack_start(&spinner, false, false, 0);
+                }
                 row.pack_start(&sel_btn, true, true, 0);
                 row.pack_start(&close_btn, false, false, 0);
                 self.tabs_box.pack_start(&row, false, false, 0);
@@ -888,7 +1049,15 @@ impl NativeChrome {
             self.private_badge.set_visible(active.private);
             self.back_btn.set_sensitive(active.can_back);
             self.forward_btn.set_sensitive(active.can_forward);
-            self.reload_btn.set_label(if active.loading { "✕" } else { "↻" });
+            if *self.last_reload_loading.borrow() != active.loading {
+                *self.last_reload_loading.borrow_mut() = active.loading;
+                set_btn_icon(
+                    &self.reload_btn,
+                    if active.loading { "process-stop-symbolic" } else { "view-refresh-symbolic" },
+                    if active.loading { "✕" } else { "↻" },
+                    16,
+                );
+            }
             self.reload_btn.set_tooltip_text(Some(if active.loading {
                 "Hentikan pemuatan (Esc)"
             } else {
@@ -952,6 +1121,7 @@ impl NativeChrome {
     fn show_shield_popover(&self) {
         let sh = self.last_shield.borrow().clone();
         let pop = gtk::Popover::new(Some(&self.shield_btn));
+        pop.style_context().add_class("ic-popover");
         let vbox = gtk::Box::new(gtk::Orientation::Vertical, 8);
         vbox.style_context().add_class("ic-popover-box");
         vbox.set_width_request(260);
@@ -1031,6 +1201,7 @@ impl NativeChrome {
 
     fn show_menu_popover(&self) {
         let pop = gtk::Popover::new(Some(&self.menu_btn));
+        pop.style_context().add_class("ic-popover");
         let vbox = gtk::Box::new(gtk::Orientation::Vertical, 2);
         vbox.style_context().add_class("ic-popover-box");
         vbox.set_width_request(210);
@@ -1112,11 +1283,33 @@ impl NativeChrome {
     }
 }
 
-fn make_icon_btn(label: &str, tooltip: &str) -> gtk::Button {
-    let btn = gtk::Button::with_label(label);
+fn has_icon(name: &str) -> bool {
+    gtk::IconTheme::default()
+        .map(|theme| theme.has_icon(name))
+        .unwrap_or(false)
+}
+
+/// Ganti isi tombol dengan ikon simbolik dari tema, atau glyph teks jika ikon tidak tersedia.
+fn set_btn_icon(btn: &gtk::Button, icon_name: &str, fallback: &str, size: i32) {
+    for child in btn.children() {
+        btn.remove(&child);
+    }
+    if has_icon(icon_name) {
+        let img = gtk::Image::from_icon_name(Some(icon_name), gtk::IconSize::Menu);
+        img.set_pixel_size(size);
+        btn.add(&img);
+    } else {
+        btn.add(&gtk::Label::new(Some(fallback)));
+    }
+    btn.show_all();
+}
+
+fn make_icon_btn(icon_name: &str, fallback: &str, tooltip: &str) -> gtk::Button {
+    let btn = gtk::Button::new();
     btn.style_context().add_class("ic-icon-btn");
     btn.set_relief(gtk::ReliefStyle::None);
     btn.set_focus_on_click(false);
     btn.set_tooltip_text(Some(tooltip));
+    set_btn_icon(&btn, icon_name, fallback, 16);
     btn
 }
