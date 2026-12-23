@@ -25,7 +25,7 @@ pub enum ChromeAction {
     Zoom(String), // "in" | "out" | "reset"
     ToggleFullscreen,
     ToggleDevtools,
-    WindowAction(String), // "minimize" | "maximize" | "close"
+    WindowAction(String), // "minimize" | "toggleMaximize" | "close"
     BeginMove(u32, f64, f64, u32), // button, x_root, y_root, time
     FindSet(String),
     FindNext(bool),
@@ -645,7 +645,7 @@ impl NativeChrome {
             title_ev.connect_button_press_event(move |_w, ev| {
                 if ev.button() == 1 {
                     if ev.event_type() == gdk::EventType::DoubleButtonPress {
-                        emit(ChromeAction::WindowAction("maximize".into()));
+                        emit(ChromeAction::WindowAction("toggleMaximize".into()));
                     } else {
                         let (xr, yr) = ev.root();
                         emit(ChromeAction::BeginMove(ev.button(), xr, yr, ev.time()));
@@ -663,7 +663,7 @@ impl NativeChrome {
         win_close.style_context().add_class("ic-win-close");
         for (btn, act) in [
             (&win_min, "minimize"),
-            (&win_max_btn, "maximize"),
+            (&win_max_btn, "toggleMaximize"),
             (&win_close, "close"),
         ] {
             let emit = emit.clone();

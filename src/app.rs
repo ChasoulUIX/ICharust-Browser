@@ -3197,7 +3197,7 @@ impl Browser {
     fn window_action(&mut self, action: &str) {
         match action {
             "minimize" => self.window.iconify(),
-            "toggleMaximize" => self.toggle_maximize(),
+            "maximize" | "toggleMaximize" => self.toggle_maximize(),
             "close" => self.quit(),
             _ => {}
         }
