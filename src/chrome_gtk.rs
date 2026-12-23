@@ -2,7 +2,7 @@
 //! Menggantikan WebView chrome agar hanya ada 1 proses WebKit untuk konten tab,
 //! sehingga penggunaan RAM & GPU turun drastis.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gtk::gdk;
@@ -32,6 +32,7 @@ pub enum ChromeAction {
     FindClose,
     FindOpen,
     SetTheme(String), // "dark" | "light" | "system"
+    SetForceDarkWeb(bool),
     ToggleAdblock(bool),
     ToggleList(String, bool),
     UpdateFilters,
@@ -575,6 +576,7 @@ pub struct NativeChrome {
     emit: Rc<dyn Fn(ChromeAction)>,
     last_shield: RefCell<ShieldView>,
     last_theme_setting: RefCell<String>,
+    last_force_dark_web: Cell<bool>,
     last_tabs_sig: RefCell<String>,
     last_reload_loading: RefCell<bool>,
 }
@@ -869,6 +871,7 @@ impl NativeChrome {
                 last_error: None,
             }),
             last_theme_setting: RefCell::new("dark".to_string()),
+            last_force_dark_web: Cell::new(true),
             last_tabs_sig: RefCell::new(String::new()),
             last_reload_loading: RefCell::new(false),
         });
@@ -899,6 +902,10 @@ impl NativeChrome {
         let css = if resolved == "light" { LIGHT_CSS } else { DARK_CSS };
         let _ = self.css_provider.load_from_data(css.as_bytes());
         *self.last_theme_setting.borrow_mut() = setting.to_string();
+    }
+
+    pub fn set_force_dark_web(&self, enabled: bool) {
+        self.last_force_dark_web.set(enabled);
     }
 
     pub fn set_visible(&self, visible: bool) {
@@ -1269,6 +1276,13 @@ impl NativeChrome {
             theme_row.pack_start(&b, false, false, 0);
         }
         vbox.pack_start(&theme_row, false, false, 2);
+
+        let dark_web = gtk::CheckButton::with_label("Mode gelap untuk situs");
+        dark_web.set_active(self.last_force_dark_web.get());
+        dark_web.style_context().add_class("ic-menu-btn");
+        let emit = self.emit.clone();
+        dark_web.connect_toggled(move |b| emit(ChromeAction::SetForceDarkWeb(b.is_active())));
+        vbox.pack_start(&dark_web, false, false, 2);
 
         vbox.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 3);
         add_item("Layar penuh (F11)", ChromeAction::ToggleFullscreen);

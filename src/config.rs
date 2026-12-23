@@ -13,6 +13,7 @@ pub const NEWTAB_URL: &str = "icharust://newtab";
 #[serde(default)]
 pub struct Settings {
     pub theme: String,
+    pub force_dark_web: bool,
     pub search_engine: String,
     pub homepage: String,
     pub restore_session: bool,
@@ -25,6 +26,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: "dark".to_string(),
+            force_dark_web: true,
             search_engine: "google".to_string(),
             homepage: NEWTAB_URL.to_string(),
             restore_session: true,

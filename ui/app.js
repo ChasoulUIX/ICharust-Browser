@@ -41,6 +41,7 @@ const I = {
   info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="1" fill="currentColor" stroke="none"/>', { w: 2 }),
   globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3Z"/>', { w: 1.9 }),
   spark: svg('<path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.4l-1.9-5.6L4.5 10.9 10.1 9 12 3.5Z" fill="currentColor" stroke="none"/>', { w: 0 }),
+  moon: svg('<path d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8Z"/>', { w: 1.9 }),
   newtabTab: svg('<path d="M12 4.5v9"/><circle cx="12" cy="18.2" r="1.3" fill="currentColor" stroke="none"/>', { w: 2.3 }),
   reload: svg('<path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4.5V11h-6.5"/>', { w: 2 }),
   clock: svg('<circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.1 1.9"/>', { w: 1.9 }),
@@ -1077,6 +1078,16 @@ function generalSectionHtml() {
     <div class="set-section">
       <div class="set-label">Tema antarmuka</div>
       <div class="theme-grid">${themeCards}</div>
+      <div class="set-card" style="margin-top:10px">
+        <div class="setting-row">
+          <span class="setting-icon">${I.moon}</span>
+          <div class="setting-text">
+            <div class="setting-title">Mode gelap untuk situs</div>
+            <div class="setting-desc">Paksa tampilan gelap pada situs yang belum mendukung tema gelap. Situs yang sudah gelap tidak diubah.</div>
+          </div>
+          <button class="switch ${st.force_dark_web ? 'on' : ''}" data-toggle="force_dark_web" role="switch" aria-checked="${!!st.force_dark_web}" aria-label="Mode gelap untuk situs"></button>
+        </div>
+      </div>
     </div>
     <div class="set-section">
       <div class="set-label">Mesin pencari default</div>

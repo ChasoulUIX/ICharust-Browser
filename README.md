@@ -5,7 +5,7 @@ Browser native berbasis **Rust** (`GTK3` + `WebKitGTK 4.1`) dengan antarmuka mod
 ## Fitur Utama
 
 - **ICharust Shield**: adblock native di level WebKit (daftar bawaan offline + dukungan EasyList & EasyPrivacy).
-- **UI modern**: jendela frameless dengan tab strip, omnibox cerdas, popover, toast, dan tema gelap/terang/mengikuti sistem.
+- **UI modern**: jendela frameless dengan tab strip, omnibox cerdas, popover, toast, tema gelap/terang/mengikuti sistem, dan mode gelap paksa agar situs yang mengabaikan `prefers-color-scheme` tetap tampil gelap.
 - **Fitur browser lengkap**: tab privat (`--private`), bookmark, riwayat, manajer unduhan, find-in-page (`Ctrl+F`), zoom, restore sesi, dan DevTools (`F12`).
 - **Ringan & cepat**: aset UI dan font tertanam langsung ke dalam binary Rust (~5.4 MB setelah *strip*).
 

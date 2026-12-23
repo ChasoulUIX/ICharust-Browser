@@ -1,0 +1,1 @@
+/home/chasouluix/MyProject/ChasoulUIX/ICharust-Browser/target/release/adtest: /home/chasouluix/MyProject/ChasoulUIX/ICharust-Browser/assets /home/chasouluix/MyProject/ChasoulUIX/ICharust-Browser/build.rs /home/chasouluix/MyProject/ChasoulUIX/ICharust-Browser/src/bin/adtest.rs /home/chasouluix/MyProject/ChasoulUIX/ICharust-Browser/ui

@@ -1,7 +1,7 @@
 //! Inti aplikasi ICharust Browser: jendela GTK3 frameless dengan chrome native GTK3
 //! (hemat RAM, hanya 1 proses WebKit untuk konten tab) serta adblock native.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::{Rc, Weak};
 use std::sync::mpsc;
@@ -19,8 +19,9 @@ use webkit2gtk::{
     NavigationPolicyDecisionExt, NetworkError,
     PermissionRequestExt, PolicyDecision, PolicyDecisionExt, PolicyDecisionType, PolicyError,
     ResponsePolicyDecision, ResponsePolicyDecisionExt, SettingsExt, URIRequestExt, URIResponseExt,
-    URISchemeRequestExt, WebContextExt, WebInspectorExt, WebViewExt,
-    WebViewExtManual,
+    URISchemeRequestExt, UserContentInjectedFrames, UserContentManagerExt, UserScript,
+    UserScriptInjectionTime, UserStyleLevel, UserStyleSheet, WebContextExt, WebInspectorExt,
+    WebViewExt, WebViewExtManual,
 };
 
 use crate::adblock::{
@@ -42,6 +43,58 @@ const MAX_HISTORY_ENTRIES: usize = 1000;
 const ZOOM_STEPS: [f64; 13] = [
     0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0,
 ];
+
+/// CSS mode gelap paksa untuk situs yang mengabaikan `prefers-color-scheme`.
+/// Media dikembalikan warnanya agar foto/video tidak ikut terbalik.
+const FORCE_DARK_CSS: &str = r#"
+html.icharust-force-dark {
+    filter: invert(1) hue-rotate(180deg) !important;
+    background-color: #ffffff !important;
+}
+html.icharust-force-dark img,
+html.icharust-force-dark video,
+html.icharust-force-dark canvas,
+html.icharust-force-dark svg,
+html.icharust-force-dark picture {
+    filter: invert(1) hue-rotate(180deg) !important;
+}
+"#;
+
+/// Skrip pendeteksi halaman terang: aktifkan filter hanya bila latar situs
+/// benar-benar terang, sehingga situs yang sudah gelap tidak ikut terbalik.
+const FORCE_DARK_JS: &str = r#"(function () {
+  var CLS = 'icharust-force-dark';
+  var ENABLED = __IC_FORCE_DARK__;
+  function luminance(bg) {
+    var m = bg && bg.match(/[\d.]+/g);
+    if (!m || m.length < 3) return 1;
+    if (m.length >= 4 && Number(m[3]) === 0) return 1;
+    return (0.2126 * +m[0] + 0.7152 * +m[1] + 0.0722 * +m[2]) / 255;
+  }
+  function backgroundIsDark() {
+    var el = document.body || document.documentElement;
+    while (el) {
+      var bg = getComputedStyle(el).backgroundColor;
+      var m = bg && bg.match(/[\d.]+/g);
+      var a = m && m.length >= 4 ? Number(m[3]) : 1;
+      if (a > 0.05) return luminance(bg) < 0.35;
+      el = el.parentElement;
+    }
+    return false;
+  }
+  function apply(enabled) {
+    window.__icharustForceDark = !!enabled;
+    var root = document.documentElement;
+    if (!root) return;
+    root.classList.toggle(CLS, !!enabled && !backgroundIsDark());
+  }
+  window.__icharustApplyDark = apply;
+  apply(ENABLED);
+  document.addEventListener('DOMContentLoaded', function () { apply(window.__icharustForceDark); });
+  window.addEventListener('load', function () { apply(window.__icharustForceDark); });
+  setTimeout(function () { apply(window.__icharustForceDark); }, 600);
+  setTimeout(function () { apply(window.__icharustForceDark); }, 1800);
+})();"#;
 
 pub struct LaunchOptions {
     pub urls: Vec<String>,
@@ -151,15 +204,46 @@ fn default_newtab_data(private: bool) -> Value {
     })
 }
 
+thread_local! {
+    /// Tema sistem asli, dibaca sekali sebelum aplikasi mengubah preferensi GTK sendiri.
+    static SYSTEM_DARK: Cell<bool> = const { Cell::new(true) };
+    /// Menandai perubahan preferensi GTK yang berasal dari aplikasi ini sendiri.
+    static APPLYING_GTK_DARK: Cell<bool> = const { Cell::new(false) };
+}
+
+fn detect_system_dark() -> bool {
+    gtk::Settings::default()
+        .map(|s| {
+            s.is_gtk_application_prefer_dark_theme()
+                || s.gtk_theme_name()
+                    .map(|n| n.to_ascii_lowercase().contains("dark"))
+                    .unwrap_or(false)
+        })
+        .unwrap_or(true)
+}
+
 fn resolve_theme(settings: &Settings) -> String {
     match settings.theme.as_str() {
         "light" => "light".to_string(),
         "dark" => "dark".to_string(),
         _ => {
-            let dark = gtk::Settings::default()
-                .map(|s| s.is_gtk_application_prefer_dark_theme())
-                .unwrap_or(true);
-            if dark { "dark".to_string() } else { "light".to_string() }
+            if SYSTEM_DARK.with(|c| c.get()) {
+                "dark".to_string()
+            } else {
+                "light".to_string()
+            }
+        }
+    }
+}
+
+/// WebKitGTK membaca `prefers-color-scheme` dari preferensi tema GTK aplikasi.
+/// Tanpa ini, chrome bisa gelap sementara halaman web tetap memakai skema terang.
+fn apply_gtk_dark_preference(dark: bool) {
+    if let Some(gs) = gtk::Settings::default() {
+        if gs.is_gtk_application_prefer_dark_theme() != dark {
+            APPLYING_GTK_DARK.with(|f| f.set(true));
+            gs.set_gtk_application_prefer_dark_theme(dark);
+            APPLYING_GTK_DARK.with(|f| f.set(false));
         }
     }
 }
@@ -327,6 +411,7 @@ fn download_started(dl: &webkit2gtk::Download, weak: &Weak<RefCell<Browser>>) {
 // ---------------------------------------------------------------------------
 
 pub fn run(options: LaunchOptions) {
+    SYSTEM_DARK.with(|c| c.set(detect_system_dark()));
     let storage = Storage::init();
     let debug = std::env::var("ICHARUST_DEBUG").map(|v| v == "1").unwrap_or(false);
     let settings = load_valid_settings(&storage);
@@ -454,12 +539,18 @@ pub fn run(options: LaunchOptions) {
     }
     window.connect_destroy(|_win| gtk::main_quit());
 
-    // Perubahan tema sistem.
+    // Perubahan tema sistem (abaikan perubahan yang kita lakukan sendiri).
     if let Some(gs) = gtk::Settings::default() {
-        let w = weak.clone();
-        gs.connect_gtk_application_prefer_dark_theme_notify(move |_s| {
-            with_browser(&w, |b| b.on_system_theme_changed());
-        });
+        let system_weak = weak.clone();
+        let on_system_change = move |_s: &gtk::Settings| {
+            if APPLYING_GTK_DARK.with(|f| f.get()) {
+                return;
+            }
+            SYSTEM_DARK.with(|c| c.set(detect_system_dark()));
+            with_browser(&system_weak, |b| b.on_system_theme_changed());
+        };
+        gs.connect_gtk_application_prefer_dark_theme_notify(on_system_change.clone());
+        gs.connect_gtk_theme_name_notify(on_system_change);
     }
 
     // Hasil unduhan daftar filter dari thread pekerja.
@@ -489,7 +580,12 @@ pub fn run(options: LaunchOptions) {
     if debug {
         spawn_debug_console(weak.clone());
     }
-    chrome.set_theme(&browser.borrow().theme, &browser.borrow().settings.theme);
+    {
+        let b = browser.borrow();
+        apply_gtk_dark_preference(b.theme == "dark");
+        chrome.set_theme(&b.theme, &b.settings.theme);
+        chrome.set_force_dark_web(b.settings.force_dark_web);
+    }
     window.show_all();
     window.present();
     {
@@ -841,7 +937,9 @@ impl Browser {
             }
             ChromeAction::SetTheme(val) => {
                 self.apply_settings_patch(&json!({ "theme": val }));
-                self.chrome.set_theme(&self.theme, &self.settings.theme);
+            }
+            ChromeAction::SetForceDarkWeb(en) => {
+                self.apply_settings_patch(&json!({ "force_dark_web": en }));
             }
             ChromeAction::ToggleAdblock(en) => {
                 self.apply_settings_patch(&json!({ "adblock_enabled": en }));
@@ -1043,7 +1141,10 @@ impl Browser {
     }
 
     fn emit_settings(&self) {
+        apply_gtk_dark_preference(self.theme == "dark");
         self.chrome.set_theme(&self.theme, &self.settings.theme);
+        self.chrome.set_force_dark_web(self.settings.force_dark_web);
+        self.apply_dark_web_all();
         self.send(json!({
             "type": "settings",
             "settings": &self.settings,
@@ -1174,6 +1275,47 @@ impl Browser {
 // ---------------------------------------------------------------------------
 
 impl Browser {
+    fn force_dark_web(&self) -> bool {
+        self.theme == "dark" && self.settings.force_dark_web
+    }
+
+    /// Suntikkan CSS + skrip mode gelap paksa ke manager WebView baru.
+    /// Halaman internal `icharust://` dikecualikan karena sudah punya tema sendiri.
+    fn inject_dark_web(&self, manager: &webkit2gtk::UserContentManager) {
+        manager.remove_all_style_sheets();
+        manager.remove_all_scripts();
+        let block_list = ["icharust://*"];
+        manager.add_style_sheet(&UserStyleSheet::new(
+            FORCE_DARK_CSS,
+            UserContentInjectedFrames::AllFrames,
+            UserStyleLevel::User,
+            &[],
+            &block_list,
+        ));
+        let source = FORCE_DARK_JS.replace(
+            "__IC_FORCE_DARK__",
+            if self.force_dark_web() { "true" } else { "false" },
+        );
+        manager.add_script(&UserScript::new(
+            &source,
+            UserContentInjectedFrames::AllFrames,
+            UserScriptInjectionTime::Start,
+            &[],
+            &block_list,
+        ));
+    }
+
+    /// Terapkan perubahan tema / opsi mode gelap ke semua tab yang sudah terbuka.
+    fn apply_dark_web_all(&self) {
+        let enabled = self.force_dark_web();
+        let js = format!("window.__icharustApplyDark && window.__icharustApplyDark({enabled});");
+        for tab in &self.tabs {
+            self.inject_dark_web(&tab.manager);
+            tab.view
+                .evaluate_javascript(&js, None, None, None::<&gio::Cancellable>, |_| {});
+        }
+    }
+
     fn apply_filters_manager(&self, manager: &webkit2gtk::UserContentManager) {
         adblock::remove_all_filters_from_manager(manager);
         if !self.settings.adblock_enabled {
@@ -1254,6 +1396,7 @@ impl Browser {
         }
         view.set_hexpand(true);
         view.set_vexpand(true);
+        self.inject_dark_web(&manager);
         self.apply_filters_manager(&manager);
         self.wire_tab(id, &view);
 
@@ -2395,6 +2538,11 @@ impl Browser {
                 "restore_session" => {
                     if let Some(b) = v.as_bool() {
                         self.settings.restore_session = b;
+                    }
+                }
+                "force_dark_web" => {
+                    if let Some(b) = v.as_bool() {
+                        self.settings.force_dark_web = b;
                     }
                 }
                 "adblock_enabled" => {
