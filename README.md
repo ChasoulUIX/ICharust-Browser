@@ -49,13 +49,13 @@ Dibangun dengan **Rust + GTK3 + WebKitGTK 4.1**, antarmuka gelap modern, dan **I
 ### Linux — Debian / Ubuntu (`.deb`)
 
 ```bash
-curl -fL "https://github.com/ChasoulUIX/ICharust-Browser/releases/latest/download/icharust-browser_0.1.0_amd64.deb" -o /tmp/icharust-browser.deb && sudo apt install -y /tmp/icharust-browser.deb && rm -f /tmp/icharust-browser.deb
+curl -fL "https://github.com/ChasoulUIX/ICharust-Browser/releases/latest/download/icharust-browser_0.5.0_amd64.deb" -o /tmp/icharust-browser.deb && sudo apt install -y /tmp/icharust-browser.deb && rm -f /tmp/icharust-browser.deb
 ```
 
 ### Linux — Fedora / RHEL (`.rpm`)
 
 ```bash
-curl -fL "https://github.com/ChasoulUIX/ICharust-Browser/releases/latest/download/icharust-browser-0.1.0-1.x86_64.rpm" -o /tmp/icharust-browser.rpm && sudo dnf install -y /tmp/icharust-browser.rpm && rm -f /tmp/icharust-browser.rpm
+curl -fL "https://github.com/ChasoulUIX/ICharust-Browser/releases/latest/download/icharust-browser-0.5.0-1.x86_64.rpm" -o /tmp/icharust-browser.rpm && sudo dnf install -y /tmp/icharust-browser.rpm && rm -f /tmp/icharust-browser.rpm
 ```
 
 ### Windows (`.exe`) — PowerShell
@@ -63,7 +63,7 @@ curl -fL "https://github.com/ChasoulUIX/ICharust-Browser/releases/latest/downloa
 > **Status:** Binary `.exe` belum tersedia di repositori ini karena codebase saat ini masih memakai `GTK3` + `WebKitGTK 4.1` (khusus Linux). Setelah versi Windows (`.exe`) dibangun dan diunggah ke GitHub Releases, perintah di bawah ini siap dipakai:
 
 ```powershell
-Invoke-WebRequest -Uri "https://github.com/ChasoulUIX/ICharust-Browser/releases/latest/download/icharust-browser-0.1.0-x64.exe" -OutFile "$env:TEMP\icharust-browser-setup.exe"; Start-Process "$env:TEMP\icharust-browser-setup.exe"
+Invoke-WebRequest -Uri "https://github.com/ChasoulUIX/ICharust-Browser/releases/latest/download/icharust-browser-0.5.0-x64.exe" -OutFile "$env:TEMP\icharust-browser-setup.exe"; Start-Process "$env:TEMP\icharust-browser-setup.exe"
 ```
 
 ---
@@ -86,10 +86,10 @@ Instalasi paket lokal hasil build:
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./dist/icharust-browser_0.1.0_amd64.deb
+sudo apt install ./dist/icharust-browser_0.5.0_amd64.deb
 
 # Fedora / RHEL
-sudo dnf install ./dist/icharust-browser-0.1.0-1.x86_64.rpm
+sudo dnf install ./dist/icharust-browser-0.5.0-1.x86_64.rpm
 ```
 
 ---

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 
 PKG_NAME = "icharust-browser"
-VERSION = "0.1.0"
+VERSION = "0.5.0"
 RELEASE = "1"
 SUMMARY = "Browser native Rust dengan UI modern dan adblock bawaan"
 DESCRIPTION = (

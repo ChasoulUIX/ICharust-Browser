@@ -675,7 +675,7 @@ function renderMenu() {
   el.innerHTML = `
     <div class="menu-head">
       <div class="menu-logo">${brandSvg('menu')}</div>
-      <div><div class="menu-title">ICharust Browser</div><div class="menu-sub">Versi ${esc(S.version || '0.1.0')} · Rust + WebKitGTK</div></div>
+      <div><div class="menu-title">ICharust Browser</div><div class="menu-sub">Versi ${esc(S.version || '0.5.0')} · Rust + WebKitGTK</div></div>
     </div>
     <div class="menu-sep"></div>
     <button class="menu-item" data-action="new-tab">${I.plus}<span>Tab baru</span><span class="menu-shortcut">Ctrl T</span></button>
@@ -1001,7 +1001,7 @@ function modalSideHtml() {
   ];
   return `<div class="modal-side-brand">${brandSvg('side')}<span>ICharust</span></div>` +
     items.map(([id, icon, label]) => `<button class="side-item ${S.modalSection === id ? 'active' : ''}" data-section="${id}">${icon}<span>${label}</span></button>`).join('') +
-    `<div class="side-foot">ICharust Browser v${esc(S.version || '0.1.0')}<br>Native Rust · WebKitGTK · GTK3</div>`;
+    `<div class="side-foot">ICharust Browser v${esc(S.version || '0.5.0')}<br>Native Rust · WebKitGTK · GTK3</div>`;
 }
 
 const SETTINGS_SECTIONS = {
@@ -1240,7 +1240,7 @@ function aboutSectionHtml() {
     <div class="about-hero">
       <div class="about-logo">${brandSvg('about')}</div>
       <div class="about-name">ICharust <em>Browser</em></div>
-      <div class="about-version">Versi ${esc(S.version || '0.1.0')} · Native Rust + WebKitGTK</div>
+      <div class="about-version">Versi ${esc(S.version || '0.5.0')} · Native Rust + WebKitGTK</div>
       <div class="about-text">Browser native yang dibangun sepenuhnya dengan Rust dan mesin WebKitGTK. ICharust Shield memblokir iklan serta pelacak secara native sebelum halaman dimuat — tanpa ekstensi, tanpa Electron, tanpa kompromi.</div>
       <div class="tech-chips">
         <span class="tech-chip">Rust</span>
@@ -1628,7 +1628,7 @@ function onInit(m) {
   S.activeId = m.activeId || (S.tabs[0] ? S.tabs[0].id : 0);
   S.settings = m.settings || S.settings || {};
   S.theme = m.theme || 'dark';
-  S.version = m.version || '0.1.0';
+  S.version = m.version || '0.5.0';
   S.engines = m.engines || [];
   S.filter = m.filter || S.filter;
   S.downloads = m.downloads || [];
